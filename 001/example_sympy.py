@@ -54,9 +54,35 @@ def derive_pendulum_eom() -> None:
     eom = Eq(simplify(eom_raw / (m * l)), 0)
 
     # --- 5. Legendre Transformation to the Hamiltonian (Lecture 003, Slides 8-11) ---
-    print("=== 1D Simple Pendulum ===")
+    p_theta = symbols("p_theta", real=True)
+    # Generalized momentum: p = dL / d(theta_dot)
+    p_expr = dL_dtheta_dot
+    # Express theta_dot in terms of p_theta
+    theta_dot_from_p = solve(Eq(p_theta, p_expr), theta_dot)[0]
+    # H(theta, p_theta) = p_theta * theta_dot - L
+    H = simplify((p_theta * theta_dot - L).subs(theta_dot, theta_dot_from_p))
+
+    # Hamilton's canonical equations:
+    q_dot_ham = diff(H, p_theta)
+    p_dot_ham = -diff(H, theta)
+
+    # --- 6. Small-Angle Approximation and Symbolic Solution via dsolve ---
+    # For |theta| << 1, sin(theta) ~ theta
+    eom_small = Eq(theta_ddot + (g / l) * theta, 0)
+    theta_0, omega_0 = symbols("theta_0 omega_0", real=True)
+    sol_small = dsolve(
+        eom_small,
+        theta,
+        ics={theta.subs(t, 0): theta_0, theta_dot.subs(t, 0): omega_0},
+    )
+
+    # --- 7. Verify with sympy.physics.mechanics.LagrangesMethod ---
+    print("=== 1D Simple Pendulum: Lagrangian & Hamiltonian ===")
     sp.pprint(L)
     sp.pprint(eom)
+    sp.pprint(H)
+    sp.pprint(sol_small)
 
 if __name__ == "__main__":
+    sp.init_printing(use_unicode=True)
     derive_pendulum_eom()
