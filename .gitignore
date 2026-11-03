@@ -278,3 +278,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# Generated figures during lab exercises
+*.png
+*.tar.gz
