@@ -77,11 +77,42 @@ def derive_pendulum_eom() -> None:
     )
 
     # --- 7. Verify with sympy.physics.mechanics.LagrangesMethod ---
-    print("=== 1D Simple Pendulum: Lagrangian & Hamiltonian ===")
+    q_dyn = dynamicsymbols("theta")
+    L_dyn = sp.Rational(1, 2) * m * l**2 * q_dyn.diff() ** 2 + m * g * l * cos(q_dyn)
+    lm = LagrangesMethod(L_dyn, [q_dyn])
+    lm.form_lagranges_equations()
+    rhs_accel = simplify(lm.rhs()[1, 0])
+
+    # --- 8. Print Results ---
+    print("=== 1D Simple Pendulum: Symbolic Analysis (Lectures 001 & 003) ===")
+
+    print("\n[1] Lagrangian L(theta, theta_dot) = T - V:")
     sp.pprint(L)
+
+    print("\n[2] Generalized Momentum p_theta = dL / d(theta_dot):")
+    sp.pprint(Eq(p_theta, p_expr))
+
+    print("\n[3] Euler-Lagrange Equation of Motion:")
     sp.pprint(eom)
-    sp.pprint(H)
+
+    print("\n[4] Hamiltonian H(theta, p_theta) via Legendre Transformation:")
+    sp.pprint(Eq(symbols("H"), H))
+    print("    Hamilton's equations:")
+    sp.pprint(Eq(theta_dot, q_dot_ham))
+    sp.pprint(Eq(symbols("p_dot_theta"), p_dot_ham))
+
+    print("\n[5] Small-Angle Analytical Solution (theta(0)=theta_0, theta_dot(0)=omega_0):")
     sp.pprint(sol_small)
+
+    print("\n[6] LaTeX Export (for lab reports):")
+    print(f"    Lagrangian : L = {latex(L)}")
+    print(f"    EOM        : {latex(eom)}")
+    print(f"    Hamiltonian: H = {latex(H)}")
+
+    print("\n[7] C Code Export:")
+    eom_solved = solve(eom, theta_ddot)[0]
+    print(f"    theta_ddot = {ccode(eom_solved, strict=False)};")
+
 
 if __name__ == "__main__":
     sp.init_printing(use_unicode=True)
