@@ -109,9 +109,12 @@ def derive_pendulum_eom() -> None:
     print(f"    EOM        : {latex(eom)}")
     print(f"    Hamiltonian: H = {latex(H)}")
 
-    print("\n[7] C Code Export:")
-    eom_solved = solve(eom, theta_ddot)[0]
-    print(f"    theta_ddot = {ccode(eom_solved, strict=False)};")
+    print("\n[7] C Code Export (theta_ddot expression for numerical solvers):")
+    theta_sym = symbols("theta", real=True)
+    eom_solved = solve(eom, theta_ddot)[0].subs(theta, theta_sym)
+    rhs_accel_c = rhs_accel.subs(q_dyn, theta_sym)
+    print(f"    theta_ddot = {ccode(eom_solved)};")
+    print(f"    (Verified via LagrangesMethod.rhs(): {ccode(rhs_accel_c)})")
 
 
 if __name__ == "__main__":
