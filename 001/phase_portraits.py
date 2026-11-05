@@ -220,11 +220,38 @@ def analyze_and_plot_rotating_hoop(save_path: str = "rotating_hoop_bifurcation.p
     )
     ax1.set_xlabel(r"Angle $\theta$ [rad]", fontsize=11)
     ax1.set_ylabel(r"Effective Potential $V_{\mathrm{eff}}(\theta) / (mgR)$", fontsize=11)
-    fig.savefig(save_path, dpi=140)
+    ax1.set_title(r"Bead on a Rotating Hoop: Effective Potential", fontsize=12)
+    ax1.grid(True, alpha=0.3)
+    ax1.legend(loc="upper center")
+
+    # Panel 2: Supercritical Pitchfork Bifurcation Diagram theta*(omega / omega_c)
+    r_sub = np.linspace(0.0, 1.0, 100)
+    r_sup = np.linspace(1.0, 2.5, 250)
+    th_branch = np.arccos(1.0 / (r_sup**2))
+
+    ax2.plot(r_sub, np.zeros_like(r_sub), color="#1f77b4", lw=2.5, label=r"Stable equilibrium ($d^2V_{\mathrm{eff}}/d\theta^2 > 0$)")
+    ax2.plot(r_sup, np.zeros_like(r_sup), color="crimson", lw=2.0, ls="--", label=r"Unstable equilibrium ($d^2V_{\mathrm{eff}}/d\theta^2 < 0$)")
+    ax2.plot(r_sup, th_branch, color="#1f77b4", lw=2.5)
+    ax2.plot(r_sup, -th_branch, color="#1f77b4", lw=2.5)
+    ax2.axvline(1.0, color="gray", ls=":", lw=1.2, label=r"Critical speed $\omega_c = \sqrt{g/R}$")
+
+    ax2.set_yticks(
+        [-np.pi / 2, -np.pi / 4, 0, np.pi / 4, np.pi / 2],
+        [r"$-\pi/2$", r"$-\pi/4$", r"$0$", r"$\pi/4$", r"$\pi/2$"],
+    )
+    ax2.set_xlabel(r"Dimensionless Rotation Speed $\omega / \omega_c$", fontsize=11)
+    ax2.set_ylabel(r"Equilibrium Angle $\theta^*$ [rad]", fontsize=11)
+    ax2.set_title(r"Pitchfork Bifurcation: $\cos\theta^* = (\omega_c / \omega)^2$", fontsize=12)
+    ax2.grid(True, alpha=0.3)
+    ax2.legend(loc="upper left")
+
+    fig.savefig(save_path, dpi=160)
+    print(f"[Rotating Hoop] Saved bifurcation analysis to {save_path}")
 
 
 if __name__ == "__main__":
     sp.init_printing(use_unicode=True)
     analyze_and_plot_pendulum()
     analyze_and_plot_rotating_hoop()
-    plt.show()
+    if "--no-show" not in sys.argv:
+        plt.show()
