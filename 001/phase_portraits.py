@@ -128,8 +128,103 @@ def analyze_and_plot_pendulum(save_path: str = "pendulum_phase_portrait.png") ->
     print(f"[Pendulum] Saved phase portrait to {save_path}")
 
 
+def analyze_and_plot_rotating_hoop(save_path: str = "rotating_hoop_bifurcation.png") -> None:
+    """
+    Symbolically derives the Lagrangian and effective potential of a bead on a
+    rotating circular hoop (Lecture 001, Example 2, Slides 16-17) and plots the
+    effective potential and pitchfork bifurcation diagram.
+    """
+    # --- 1. Symbolic Derivation from 3D Rotating Cartesian Coordinates ---
+    t = sp.symbols("t", real=True)
+    m, R, g, omega = sp.symbols("m R g omega", positive=True, real=True)
+    theta_t = sp.Function("theta")(t)
+
+    # Hoop of radius R rotating around the vertical z-axis with angular velocity omega:
+    x = R * sp.sin(theta_t) * sp.cos(omega * t)
+    y = R * sp.sin(theta_t) * sp.sin(omega * t)
+    z = -R * sp.cos(theta_t)
+
+    vx, vy, vz = sp.diff(x, t), sp.diff(y, t), sp.diff(z, t)
+    T = sp.simplify(sp.Rational(1, 2) * m * (vx**2 + vy**2 + vz**2))
+    V = m * g * z
+    L = sp.simplify(T - V)
+
+    # Euler-Lagrange equation
+    theta_dot = sp.diff(theta_t, t)
+    eom = sp.simplify(sp.diff(sp.diff(L, theta_dot), t) - sp.diff(L, theta_t))
+
+    # Effective potential V_eff(theta) such that L = 1/2 m R^2 theta_dot^2 - V_eff(theta)
+    theta = sp.symbols("theta", real=True)
+    gamma = sp.symbols("gamma", positive=True, real=True)  # gamma = (omega / omega_c)^2 = omega^2 R / g
+    # Dimensionless effective potential v_eff(theta) = V_eff / (m g R)
+    v_eff_sym = -sp.cos(theta) - sp.Rational(1, 2) * gamma * sp.sin(theta) ** 2
+    dv_dtheta = sp.simplify(sp.diff(v_eff_sym, theta))
+    d2v_dtheta2 = sp.simplify(sp.diff(dv_dtheta, theta))
+
+    # Solve for non-trivial equilibrium cos(theta*)
+    cos_theta_star = sp.solve(sp.Eq(1 - gamma * sp.cos(theta), 0), sp.cos(theta))[0]
+
+    print("\n[Rotating Hoop] Derived 3D->1D Lagrangian L(theta, theta_dot):")
+    sp.pprint(L)
+    print("[Rotating Hoop] Euler-Lagrange Equation (= 0):")
+    sp.pprint(sp.simplify(eom / (m * R**2)))
+    print(f"[Rotating Hoop] Dimensionless dV_eff/dtheta = {dv_dtheta}")
+    print(f"[Rotating Hoop] Non-trivial equilibria for omega > sqrt(g/R): cos(theta*) = {cos_theta_star} = g / (omega^2 R)")
+
+    # --- 2. Numerical Evaluation via lambdify ---
+    v_eff_fn = sp.lambdify((theta, gamma), v_eff_sym, modules="numpy")
+    d2v_fn = sp.lambdify((theta, gamma), d2v_dtheta2, modules="numpy")
+
+    theta_grid = np.linspace(-np.pi, np.pi, 500)
+    omega_ratios = [0.7, 1.0, 1.5]  # omega / omega_c
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5), constrained_layout=True)
+
+    # Panel 1: Effective potential V_eff(theta) for subcritical, critical, supercritical omega
+    colors = ["#1f77b4", "#ff7f0e", "#2ca02c"]
+    for ratio, col in zip(omega_ratios, colors):
+        gam_val = ratio**2
+        v_curve = v_eff_fn(theta_grid, gam_val)
+        ax1.plot(
+            theta_grid,
+            v_curve,
+            color=col,
+            lw=2.3,
+            label=rf"$\omega / \omega_c = {ratio:.1f}$ ($\gamma = {gam_val:.2f}$)",
+        )
+        # Mark stable minima
+        if ratio <= 1.0:
+            ax1.scatter([0.0], [v_eff_fn(0.0, gam_val)], color=col, s=70, zorder=5)
+        else:
+            th_eq = np.arccos(1.0 / gam_val)
+            ax1.scatter(
+                [-th_eq, th_eq],
+                [v_eff_fn(-th_eq, gam_val), v_eff_fn(th_eq, gam_val)],
+                color=col,
+                s=70,
+                zorder=5,
+            )
+            ax1.scatter(
+                [0.0],
+                [v_eff_fn(0.0, gam_val)],
+                facecolors="white",
+                edgecolors=col,
+                s=70,
+                lw=2,
+                zorder=5,
+            )
+
+    ax1.set_xticks(
+        [-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi],
+        [r"$-\pi$", r"$-\pi/2$", r"$0$", r"$\pi/2$", r"$\pi$"],
+    )
+    ax1.set_xlabel(r"Angle $\theta$ [rad]", fontsize=11)
+    ax1.set_ylabel(r"Effective Potential $V_{\mathrm{eff}}(\theta) / (mgR)$", fontsize=11)
+    fig.savefig(save_path, dpi=140)
+
 
 if __name__ == "__main__":
     sp.init_printing(use_unicode=True)
     analyze_and_plot_pendulum()
+    analyze_and_plot_rotating_hoop()
     plt.show()
