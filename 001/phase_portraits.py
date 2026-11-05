@@ -64,15 +64,72 @@ def analyze_and_plot_pendulum(save_path: str = "pendulum_phase_portrait.png") ->
 
     # Filled energy contours
     cf = ax.contourf(TH, P, E_grid, levels=30, cmap="viridis", alpha=0.85)
-    fig, ax = plt.subplots(figsize=(9, 5))
-    cf = ax.contourf(TH, P, E_grid, levels=20, cmap="Blues")
-    fig.colorbar(cf, ax=ax, label="Energy E")
-    ax.contour(TH, P, E_grid, levels=[1.0], colors="red")
-    ax.set_xlabel("theta [rad]")
-    ax.set_ylabel("p_theta")
-    plt.tight_layout()
-    fig.savefig(save_path, dpi=120)
+    cbar = fig.colorbar(cf, ax=ax, label=r"Dimensionless Energy $E / (mg\ell)$")
+
+    # Phase-space streamlines (Hamiltonian vector field)
+    ax.streamplot(
+        theta_vals,
+        p_vals,
+        dTH,
+        dP,
+        color="white",
+        linewidth=0.8,
+        density=1.4,
+        arrowsize=0.9,
+    )
+
+    # Highlight the separatrix E = +m*g*l = +1.0 (Lecture 003, Slide 11)
+    ax.contour(
+        TH,
+        P,
+        E_grid,
+        levels=[1.0],
+        colors="crimson",
+        linewidths=2.5,
+        linestyles="--",
+    )
+    ax.plot([], [], color="crimson", lw=2.5, ls="--", label=r"Separatrix ($E = +mg\ell$)")
+
+    # Mark stable centers (theta = 2n*pi) and unstable saddles (theta = (2n+1)*pi)
+    stable_thetas = [-2 * np.pi, 0.0, 2 * np.pi]
+    unstable_thetas = [-np.pi, np.pi]
+    ax.scatter(
+        stable_thetas,
+        np.zeros_like(stable_thetas),
+        color="lime",
+        edgecolors="black",
+        s=80,
+        zorder=5,
+        label=r"Stable equilibria ($E = -mg\ell$)",
+    )
+    ax.scatter(
+        unstable_thetas,
+        np.zeros_like(unstable_thetas),
+        color="red",
+        edgecolors="black",
+        marker="D",
+        s=75,
+        zorder=5,
+        label=r"Unstable saddle points ($E = +mg\ell$)",
+    )
+
+    ax.set_xticks(
+        [-2 * np.pi, -np.pi, 0, np.pi, 2 * np.pi],
+        [r"$-2\pi$", r"$-\pi$", r"$0$", r"$\pi$", r"$2\pi$"],
+    )
+    ax.set_xlabel(r"Angle $\theta$ [rad]", fontsize=12)
+    ax.set_ylabel(r"Canonical Momentum $p_\theta / (m\ell^2\sqrt{g/\ell})$", fontsize=12)
+    ax.set_title(
+        r"Simple Pendulum Phase Portrait: $H(\theta, p_\theta) = \frac{p_\theta^2}{2m\ell^2} - mg\ell\cos\theta$",
+        fontsize=13,
+    )
+    ax.legend(loc="upper right", framealpha=0.95)
+    fig.savefig(save_path, dpi=160)
+    print(f"[Pendulum] Saved phase portrait to {save_path}")
+
 
 
 if __name__ == "__main__":
+    sp.init_printing(use_unicode=True)
     analyze_and_plot_pendulum()
+    plt.show()
