@@ -45,10 +45,74 @@ def legendre_transform(
 
     H_raw = sum(p * qd for p, qd in zip(momenta, q_dots)) - L
     H = sp.simplify(H_raw.subs(sol_qdots))
+    return H
+
+
+def poisson_bracket(
+    f: sp.Expr,
+    g: sp.Expr,
+    coords: Sequence[sp.Expr],
+    momenta: Sequence[sp.Symbol],
+) -> sp.Expr:
+    """
+    Computes the canonical Poisson bracket (Lecture 003, Slide 12 & Lecture 004, Slide 10):
+        {f, g} = sum_i (df/dq_i * dg/dp_i - df/dp_i * dg/dq_i)
+    """
+    expr = sum(
+        sp.diff(f, q) * sp.diff(g, p) - sp.diff(f, p) * sp.diff(g, q)
+        for q, p in zip(coords, momenta)
+    )
+    return sp.simplify(expr)
+
+
+def demo_atwood_and_poisson() -> None:
+    """
+    Reference demonstration for Task 1 & Task 3:
+    Atwood machine (Lecture 004, Slide 11) and Swinging Atwood machine (Slide 12).
+    """
+    t = sp.symbols("t", real=True)
+    m, M, g = sp.symbols("m M g", positive=True, real=True)
+
+    # 1. Standard Atwood Machine (1 DOF: x(t))
+    x = sp.Function("x")(t)
+    x_dot = sp.diff(x, t)
+    p_x = sp.symbols("p_x", real=True)
+
+    L_atwood = sp.Rational(1, 2) * (m + M) * x_dot**2 + (m - M) * g * x
+    el_atwood = euler_lagrange_equations(L_atwood, [x], t)[0]
+    H_atwood = legendre_transform(L_atwood, [x], [p_x], t)
+
+    print("=== Reference Demo: Atwood Machine (Lecture 004, Slide 11) ===")
+    print("Lagrangian L =", L_atwood)
+    print("Euler-Lagrange Eq:", el_atwood)
+    print("Solved x_ddot    :", sp.solve(el_atwood, sp.diff(x, t, 2))[0])
+    print("Hamiltonian H    =", H_atwood)
+    print("Poisson brackets : {x, H} =", poisson_bracket(x, H_atwood, [x], [p_x]))
+    print("                   {p_x, H} =", poisson_bracket(p_x, H_atwood, [x], [p_x]))
+
+    # 2. Swinging Atwood Machine (2 DOF: r(t), theta(t) — Lecture 004, Slide 12)
+    r = sp.Function("r")(t)
+    theta = sp.Function("theta")(t)
+    r_dot, theta_dot = sp.diff(r, t), sp.diff(theta, t)
+    p_r, p_theta = sp.symbols("p_r p_theta", real=True)
+
+    L_swing = (
+        sp.Rational(1, 2) * (M + m) * r_dot**2
+        + sp.Rational(1, 2) * m * r**2 * theta_dot**2
+        + m * g * r * sp.cos(theta)
+        - M * g * r
+    )
+    el_swing = euler_lagrange_equations(L_swing, [r, theta], t)
+    H_swing = legendre_transform(L_swing, [r, theta], [p_r, p_theta], t)
+
+    print("\n=== Reference Demo: Swinging Atwood Machine (Lecture 004, Slide 12) ===")
+    print("Lagrangian L =", L_swing)
+    for eq in el_swing:
+        sp.pprint(eq)
+    print("Hamiltonian H =", H_swing)
+    print("Check {p_theta, H} (is p_theta conserved?):", poisson_bracket(p_theta, H_swing, [r, theta], [p_r, p_theta]))
+
 
 if __name__ == "__main__":
-    t = sp.symbols("t", real=True)
-    x = sp.Function("x")(t)
-    m, k = sp.symbols("m k", positive=True)
-    L = sp.Rational(1, 2) * m * sp.diff(x, t) ** 2 - sp.Rational(1, 2) * k * x**2
-    print(euler_lagrange_equations(L, [x], t))
+    sp.init_printing(use_unicode=True)
+    demo_atwood_and_poisson()
