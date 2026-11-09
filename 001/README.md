@@ -1,5 +1,8 @@
 # Laboratory Class 001 — Symbolic Mechanics & Phase-Space Visualization (`SymPy` + `Matplotlib`)
 
+Wersja po polsku dostępna w pliku [`READMEpl.md`](./READMEpl.md).
+
+---
 
 ## 1. Goals of the Class
 

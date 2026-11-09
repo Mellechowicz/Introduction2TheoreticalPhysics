@@ -1,5 +1,8 @@
 # Laboratorium 001 — Mechanika symboliczna i wizualizacja przestrzeni fazowej (`SymPy` + `Matplotlib`)
 
+English version available in [`README.md`](./README.md).
+
+---
 
 ## 1. Cele zajęć
 
