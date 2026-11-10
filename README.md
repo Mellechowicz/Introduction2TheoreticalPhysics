@@ -76,7 +76,7 @@ Instead of starting directly with low-level C memory management and manual point
 
 ### A. Working on the AGH Faculty Lab Server (`taurus`)
 
-On the faculty server (`taurus`, Debian 12/13), the system administrator has already pre-installed `numpy` (2.2.4), `scipy` (1.15.3), `sympy` (1.13.3), `matplotlib` (3.10.1), and `gcc` (14.2.0) globally in `/usr/lib/python3/dist-packages`.
+On the faculty server (`taurus`, Debian 13), the system administrator has already pre-installed `numpy` (2.2.4), `scipy` (1.15.3), `sympy` (1.13.3), `matplotlib` (3.10.1), and `gcc` (14.2.0) globally in `/usr/lib/python3/dist-packages`.
 
 However, the Debian packages `python3-venv` (`ensurepip`) and `python3-pip` are **not installed** system-wide, and users do not have `sudo` privileges. As a result, running a plain `python3 -m venv .venv` fails with:
 > `The virtual environment was not created successfully because ensurepip is not available.`
@@ -143,7 +143,7 @@ deactivate
 ```
 
 ### Tested Environment
-All scripts and C libraries in this repository were verified on both the local workstation and the AGH server `taurus` (Debian 12/13, Linux `6.12.113+deb13-amd64`) with:
+All scripts and C libraries in this repository were verified on both the local workstation and the AGH server `taurus` (Debian 13, Linux `6.12.113+deb13-amd64`) with:
 * `GCC` 14.2.0
 * `Python` 3.13.5
 * `NumPy` 2.2.4
