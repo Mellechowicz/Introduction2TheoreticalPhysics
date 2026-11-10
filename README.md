@@ -65,14 +65,89 @@ Instead of starting directly with low-level C memory management and manual point
 
 ---
 
-## 5. Workspace Setup
+## 5. Workspace Setup (AGH Lab Server `taurus` & Personal Computers)
 
 ### Prerequisites
-* **C Compiler:** `gcc` (`-shared -fPIC`)
-* **Python:** `python3 >= 3.10` with `numpy`, `scipy`, `sympy`, `matplotlib`
+* **C Compiler:** `gcc` (supporting C11/C17/C23 and `-shared -fPIC`)
+* **Python:** `python3 >= 3.10`
+* **Python Packages:** `numpy`, `scipy`, `sympy`, `matplotlib`
 
+---
+
+### A. Working on the AGH Faculty Lab Server (`taurus`)
+
+On the faculty server (`taurus`, Debian 12/13), the system administrator has already pre-installed `numpy` (2.2.4), `scipy` (1.15.3), `sympy` (1.13.3), `matplotlib` (3.10.1), and `gcc` (14.2.0) globally in `/usr/lib/python3/dist-packages`.
+
+However, the Debian packages `python3-venv` (`ensurepip`) and `python3-pip` are **not installed** system-wide, and users do not have `sudo` privileges. As a result, running a plain `python3 -m venv .venv` fails with:
+> `The virtual environment was not created successfully because ensurepip is not available.`
+
+Use one of the **three verified solutions** below on `taurus`:
+
+#### Solution 1: Run Directly with System `python3` (No Virtual Environment Needed)
+Because all four required libraries (`numpy`, `scipy`, `sympy`, `matplotlib`) are installed globally on `taurus`, you can run every script in `001/`–`005/` and `project/` directly:
+```bash
+python3 001/phase_portraits.py
+```
+
+#### Solution 2 (Recommended Virtual Environment): Install `uv` Locally in User-Space (`~/.local/bin`)
+`uv` is a standalone static binary that does **not** require `sudo`, `pip`, or `python3-venv` (`ensurepip`).
+1. Install `uv` locally into `~/.local/bin`:
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   source $HOME/.local/bin/env   # or: export PATH="$HOME/.local/bin:$PATH"
+   ```
+2. Create and activate a virtual environment (passing `--system-site-packages` reuses the system's pre-installed `numpy`, `scipy`, `sympy`, `matplotlib` instantaneously):
+   ```bash
+   uv venv --system-site-packages .venv
+   source .venv/bin/activate
+   ```
+3. *(Optional)* To install any additional Python packages inside `.venv`:
+   ```bash
+   uv pip install <package_name>
+   ```
+
+#### Solution 3: Standard `python3 -m venv` Workaround (`--without-pip`) + Local `get-pip.py` Bootstrap
+If you prefer the standard library `venv` module on a machine without `ensurepip`:
+1. Pass `--without-pip --system-site-packages` so `venv` skips `ensurepip` and still generates `.venv/bin/activate`:
+   ```bash
+   python3 -m venv --without-pip --system-site-packages .venv
+   source .venv/bin/activate
+   ```
+2. *(Optional)* If you need `pip` inside this virtual environment to install third-party packages, bootstrap `pip` directly from PyPA:
+   ```bash
+   curl -sSL https://bootstrap.pypa.io/get-pip.py | python3
+   pip --version
+   ```
+
+---
+
+### B. Setting up a Virtual Environment on Personal Computers
+
+#### Option 1: Using standard `venv`
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install numpy scipy sympy matplotlib
 ```
+
+#### Option 2: Using `uv`
+```bash
+uv venv .venv
+source .venv/bin/activate
+uv pip install numpy scipy sympy matplotlib
+```
+
+To deactivate any virtual environment at any time, run:
+```bash
+deactivate
+```
+
+### Tested Environment
+All scripts and C libraries in this repository were verified on both the local workstation and the AGH server `taurus` (Debian 12/13, Linux `6.12.113+deb13-amd64`) with:
+* `GCC` 14.2.0
+* `Python` 3.13.5
+* `NumPy` 2.2.4
+* `SciPy` 1.15.3
+* `SymPy` 1.13.3
+* `Matplotlib` 3.10.1
+* `uv` 0.13.10 (installed in `~/.local/bin`)

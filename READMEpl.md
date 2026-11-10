@@ -65,14 +65,89 @@ Zamiast rozpoczynać zajęcia od niskopoziomowego zarządzania pamięcią w jęz
 
 ---
 
-## 5. Przygotowanie środowiska pracy
+## 5. Przygotowanie środowiska pracy (Serwer wydziałowy AGH `taurus` oraz komputery prywatne)
 
 ### Wymagania wstępne
-* **Kompilator C:** `gcc` (`-shared -fPIC`)
-* **Python:** `python3 >= 3.10` z pakietami `numpy`, `scipy`, `sympy`, `matplotlib`
+* **Kompilator C:** `gcc` (z obsługą standardu C11/C17/C23 oraz flag `-shared -fPIC`)
+* **Python:** `python3 >= 3.10`
+* **Pakiety Pythona:** `numpy`, `scipy`, `sympy`, `matplotlib`
 
+---
+
+### A. Praca na serwerze wydziałowym AGH (`taurus` / maszyny pracowniane)
+
+Na serwerze wydziałowym (`taurus`, Debian 13) administratorzy zainstalowali już globalnie pakiety `numpy` (2.2.4), `scipy` (1.15.3), `sympy` (1.13.3), `matplotlib` (3.10.1) oraz kompilator `gcc` (14.2.0) w katalogu `/usr/lib/python3/dist-packages`.
+
+Nie zainstalowano tam jednak systemowych pakietów `python3-venv` (modułu `ensurepip`) ani `python3-pip`, a użytkownicy nie posiadają uprawnień `sudo`. Z tego powodu wywołanie standardowego polecenia `python3 -m venv .venv` kończy się błędem:
+> `The virtual environment was not created successfully because ensurepip is not available.`
+
+Na serwerze `taurus` należy skorzystać z jednego z **trzech przetestowanych rozwiązań**:
+
+#### Rozwiązanie 1: Bezpośrednie użycie systemowego `python3` (bez środowiska wirtualnego)
+Ponieważ wszystkie cztery wymagane biblioteki (`numpy`, `scipy`, `sympy`, `matplotlib`) są już zainstalowane w systemie, wszystkie skrypty z katalogów `001/`–`005/` oraz `project/` można uruchamiać bezpośrednio:
+```bash
+python3 001/phase_portraits.py
+```
+
+#### Rozwiązanie 2 (Zalecane dla środowisk wirtualnych): Lokalna instalacja `uv` w katalogu użytkownika (`~/.local/bin`)
+Narzędzie `uv` jest samodzielnym plikiem binarnym i **nie wymaga** uprawnień `sudo`, `pip` ani pakietu `python3-venv` (`ensurepip`).
+1. Zainstaluj `uv` lokalnie w `~/.local/bin`:
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   source $HOME/.local/bin/env   # lub: export PATH="$HOME/.local/bin:$PATH"
+   ```
+2. Utwórz i aktywuj środowisko wirtualne (flaga `--system-site-packages` pozwala natychmiast korzystać z zainstalowanych w systemie bibliotek `numpy`, `scipy`, `sympy`, `matplotlib` bez ponownego pobierania):
+   ```bash
+   uv venv --system-site-packages .venv
+   source .venv/bin/activate
+   ```
+3. *(Opcjonalnie)* Aby doinstalować dowolny dodatkowy pakiet Pythona wewnątrz `.venv`:
+   ```bash
+   uv pip install <nazwa_pakietu>
+   ```
+
+#### Rozwiązanie 3: Obejście dla standardowego `python3 -m venv` (`--without-pip`) + doinstalowanie `pip` przez `get-pip.py`
+Jeśli wolisz korzystać ze standardowego modułu `venv` na maszynie bez `ensurepip`:
+1. Przekaż flagi `--without-pip --system-site-packages`, dzięki czemu `venv` pominie brakujący moduł `ensurepip` i poprawnie wygeneruje skrypt `.venv/bin/activate`:
+   ```bash
+   python3 -m venv --without-pip --system-site-packages .venv
+   source .venv/bin/activate
+   ```
+2. *(Opcjonalnie)* Jeśli potrzebujesz menedżera `pip` wewnątrz tego środowiska do instalacji dodatkowych bibliotek, zainstaluj go bezpośrednio ze skryptu PyPA:
+   ```bash
+   curl -sSL https://bootstrap.pypa.io/get-pip.py | python3
+   pip --version
+   ```
+
+---
+
+### B. Konfiguracja środowiska wirtualnego na komputerach prywatnych
+
+#### Opcja 1: Użycie standardowego modułu `venv`
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install numpy scipy sympy matplotlib
 ```
+
+#### Opcja 2: Użycie narzędzia `uv`
+```bash
+uv venv .venv
+source .venv/bin/activate
+uv pip install numpy scipy sympy matplotlib
+```
+
+Aby w dowolnym momencie dezaktywować środowisko wirtualne, wpisz:
+```bash
+deactivate
+```
+
+### Przetestowane środowisko
+Wszystkie skrypty i biblioteki C w tym repozytorium zostały przetestowane lokalnie oraz na serwerze AGH `taurus` (Debian 13, Linux `6.12.113+deb13-amd64`) z użyciem:
+* `GCC` 14.2.0
+* `Python` 3.13.5
+* `NumPy` 2.2.4
+* `SciPy` 1.15.3
+* `SymPy` 1.13.3
+* `Matplotlib` 3.10.1
+* `uv` 0.13.10 (zainstalowane w `~/.local/bin`)
