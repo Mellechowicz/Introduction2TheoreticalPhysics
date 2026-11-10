@@ -31,7 +31,7 @@ class CSharedLibraryCompiler:
         self.compiler = compiler
 
         if flags is None:
-            self.flags = ["-Ofast", "-Wall", "-pedantic"]
+            self.flags = ["-O3", "-Wall", "-Wextra", "-pedantic"]
         else:
             self.flags = list(flags)
 
@@ -70,7 +70,7 @@ class CSharedLibraryCompiler:
         if "-fPIC" not in cmd:
             cmd.append("-fPIC")
 
-        cmd.extend(["-o", str(output_path), str(target_source)])
+        cmd.extend(["-o", str(output_path), str(target_source), "-lm"])
 
         print(f"[Compiler] Executing: {' '.join(cmd)}")
         try:
