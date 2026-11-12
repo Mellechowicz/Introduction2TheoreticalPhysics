@@ -18,8 +18,7 @@
  * ========================================================================== */
 
 static inline double accel_1d(double x, double k, double m, double alpha) {
-    (void)alpha;
-    return -(k / m) * x;
+    return -(k / m) * x - alpha * x * x * x;
 }
 
 /*
@@ -81,6 +80,47 @@ void integrate_verlet_1d(
         x = x_next;
         v = v_next;
         a = a_next;
+        x_out[i] = x;
+        v_out[i] = v;
+    }
+}
+
+/*
+ * 3. Classical 4th-Order Runge-Kutta Method (RK4, local error O(dt^5),
+ *    global error O(dt^4)).
+ */
+void integrate_rk4_1d(
+    double x0,
+    double v0,
+    double k,
+    double m,
+    double alpha,
+    double dt,
+    int n_steps,
+    double* x_out,
+    double* v_out
+) {
+    double x = x0;
+    double v = v0;
+    x_out[0] = x;
+    v_out[0] = v;
+
+    for (int i = 1; i <= n_steps; ++i) {
+        double k1_x = v;
+        double k1_v = accel_1d(x, k, m, alpha);
+
+        double k2_x = v + 0.5 * dt * k1_v;
+        double k2_v = accel_1d(x + 0.5 * dt * k1_x, k, m, alpha);
+
+        double k3_x = v + 0.5 * dt * k2_v;
+        double k3_v = accel_1d(x + 0.5 * dt * k2_x, k, m, alpha);
+
+        double k4_x = v + dt * k3_v;
+        double k4_v = accel_1d(x + dt * k3_x, k, m, alpha);
+
+        x += (dt / 6.0) * (k1_x + 2.0 * k2_x + 2.0 * k3_x + k4_x);
+        v += (dt / 6.0) * (k1_v + 2.0 * k2_v + 2.0 * k3_v + k4_v);
+
         x_out[i] = x;
         v_out[i] = v;
     }
