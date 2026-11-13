@@ -11,7 +11,8 @@ Uses `sympy.physics.mechanics.LagrangesMethod` to automatically:
    that compiles to a shared library (.so) via GCC.
 """
 
-from typing import Dict, List, Sequence
+from typing import Callable, Dict, List, Sequence
+import numpy as np
 import sympy as sp
 from sympy.physics.mechanics import LagrangesMethod, dynamicsymbols
 from sympy.printing.c import ccode
@@ -24,7 +25,7 @@ class LagrangianToC:
       - high-performance C code (`eval_rhs` + `integrate_rk4`).
     """
 
-    scalar_type: str = "float"
+    scalar_type: str = "double"
 
     def __init__(self, L: sp.Expr, q: Sequence[sp.Expr]) -> None:
         """
@@ -56,6 +57,43 @@ class LagrangianToC:
             [s for s in all_free if s not in dynamic_vars],
             key=lambda s: s.name,
         )
+
+    def get_scipy_rhs(self, param_values: Dict[sp.Symbol | str, float]) -> Callable:
+        """
+        Returns a function `f(t, y)` compatible with `scipy.integrate.solve_ivp`,
+        where state vector `y = [q_0, ..., q_{n-1}, dq_0, ..., dq_{n-1}]`.
+        """
+        subs_params = {}
+        for c in self.constants:
+            if c in param_values:
+                subs_params[c] = param_values[c]
+            elif c.name in param_values:
+                subs_params[c] = param_values[c.name]
+            else:
+                raise KeyError(f"Missing numerical value for parameter '{c.name}'")
+
+        q_syms = [sp.Symbol(f"_q{i}") for i in range(self.n_dof)]
+        u_syms = [sp.Symbol(f"_u{i}") for i in range(self.n_dof)]
+
+        var_map = {}
+        for i, q_dyn in enumerate(self.lm.q):
+            var_map[q_dyn] = q_syms[i]
+        for i, u_dyn in enumerate(self.lm.u):
+            var_map[u_dyn] = u_syms[i]
+
+        acc_substituted = [
+            expr.subs(subs_params).subs(var_map) for expr in self.accel_exprs
+        ]
+        all_args = [dynamicsymbols._t, *q_syms, *u_syms]
+        acc_fn = sp.lambdify(all_args, acc_substituted, modules="numpy")
+
+        n = self.n_dof
+
+        def scipy_rhs(t: float, y: np.ndarray) -> np.ndarray:
+            ddq = acc_fn(t, *y)
+            return np.concatenate([y[n:], np.asarray(ddq, dtype=float)])
+
+        return scipy_rhs
 
     def generate_c_function(
         self,
@@ -107,6 +145,7 @@ class LagrangianToC:
         lines.append("}")
         return "\n".join(lines)
 
+
 if __name__ == "__main__":
     # --- Demonstration: Simple Pendulum & Double Pendulum (Lecture 001, Ex. 1 & 3) ---
     print("--- 1. Generating C Code for Simple Pendulum ---")
@@ -119,3 +158,22 @@ if __name__ == "__main__":
     print(gen_pend.generate_c_function("pendulum_rhs"))
 
     print("\n--- 2. Generating C Code for Plane Double Pendulum (Lecture 001, Ex. 3) ---")
+    q1, q2 = dynamicsymbols("q1 q2")
+    m1, m2, l1, l2 = sp.symbols("m1 m2 l1 l2", positive=True)
+
+    x1 = l1 * sp.sin(q1)
+    y1 = -l1 * sp.cos(q1)
+    x2 = x1 + l2 * sp.sin(q2)
+    y2 = y1 - l2 * sp.cos(q2)
+
+    t_sym = dynamicsymbols._t
+    v1_sq = x1.diff(t_sym) ** 2 + y1.diff(t_sym) ** 2
+    v2_sq = x2.diff(t_sym) ** 2 + y2.diff(t_sym) ** 2
+
+    T_dp = sp.Rational(1, 2) * m1 * v1_sq + sp.Rational(1, 2) * m2 * v2_sq
+    V_dp = m1 * g * y1 + m2 * g * y2
+    L_dp = T_dp - V_dp
+
+    gen_dp = LagrangianToC(L_dp, [q1, q2])
+    print("Detected parameters:", gen_dp.constants)
+    print(gen_dp.generate_c_function("double_pendulum_rhs"))
