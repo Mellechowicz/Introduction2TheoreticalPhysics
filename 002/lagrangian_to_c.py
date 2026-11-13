@@ -145,6 +145,74 @@ class LagrangianToC:
         lines.append("}")
         return "\n".join(lines)
 
+    def generate_c_solver_source(self, func_prefix: str = "system") -> str:
+        """
+        Generates a complete C source file containing:
+          1. `<math.h>` and `<stddef.h>` headers,
+          2. `{func_prefix}_rhs(y, dydt, t, params)`,
+          3. `{func_prefix}_integrate_rk4(y0, dt, n_steps, params, traj_out)`
+             which performs the entire RK4 trajectory loop in C without heap allocations.
+        """
+        t_type = self.scalar_type
+        n_state = 2 * self.n_dof
+        rhs_code = self.generate_c_function(
+            func_name=f"{func_prefix}_rhs",
+            collapse_constants=False,
+        )
+        param_comment = ", ".join(
+            f"params[{i}] = {c.name}" for i, c in enumerate(self.constants)
+        )
+
+        return f"""/* Auto-generated C solver from SymPy LagrangianToC */
+#include <math.h>
+#include <stddef.h>
+
+#define N_DOF {self.n_dof}
+#define N_STATE {n_state}
+/* Parameter order: {param_comment} */
+
+{rhs_code}
+
+void {func_prefix}_integrate_rk4(
+    const {t_type}* y0,
+    {t_type} dt,
+    int n_steps,
+    const {t_type}* params,
+    {t_type}* traj_out
+) {{
+    {t_type} y[N_STATE];
+    {t_type} y_tmp[N_STATE];
+    {t_type} k1[N_STATE], k2[N_STATE], k3[N_STATE], k4[N_STATE];
+
+    for (int j = 0; j < N_STATE; ++j) {{
+        y[j] = y0[j];
+        traj_out[j] = y0[j];
+    }}
+
+    for (int step = 1; step <= n_steps; ++step) {{
+        {t_type} t = (step - 1) * dt;
+        {func_prefix}_rhs(y, k1, t, params);
+
+        for (int j = 0; j < N_STATE; ++j)
+            y_tmp[j] = y[j] + 0.5 * dt * k1[j];
+        {func_prefix}_rhs(y_tmp, k2, t + 0.5 * dt, params);
+
+        for (int j = 0; j < N_STATE; ++j)
+            y_tmp[j] = y[j] + 0.5 * dt * k2[j];
+        {func_prefix}_rhs(y_tmp, k3, t + 0.5 * dt, params);
+
+        for (int j = 0; j < N_STATE; ++j)
+            y_tmp[j] = y[j] + dt * k3[j];
+        {func_prefix}_rhs(y_tmp, k4, t + dt, params);
+
+        for (int j = 0; j < N_STATE; ++j) {{
+            y[j] += (dt / 6.0) * (k1[j] + 2.0 * k2[j] + 2.0 * k3[j] + k4[j]);
+            traj_out[step * N_STATE + j] = y[j];
+        }}
+    }}
+}}
+"""
+
 
 if __name__ == "__main__":
     # --- Demonstration: Simple Pendulum & Double Pendulum (Lecture 001, Ex. 1 & 3) ---
