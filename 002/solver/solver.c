@@ -125,3 +125,86 @@ void integrate_rk4_1d(
         v_out[i] = v;
     }
 }
+
+/* ==========================================================================
+ * PART 2: Plane Double Pendulum (Lecture 001 Ex. 3 & Lecture 003 Slide 16)
+ *   State vector y = [q1, q2, dq1, dq2]
+ *   Parameters params = [g, l1, l2, m1, m2] (alphabetical, matching LagrangianToC)
+ * ========================================================================== */
+
+void double_pendulum_rhs(
+    const double* y,
+    double* dydt,
+    double t,
+    const double* params
+) {
+    (void)t;
+    const double g  = params[0];
+    const double l1 = params[1];
+    const double l2 = params[2];
+    const double m1 = params[3];
+    const double m2 = params[4];
+
+    const double q1  = y[0];
+    const double q2  = y[1];
+    const double dq1 = y[2];
+    const double dq2 = y[3];
+
+    const double delta = q1 - q2;
+    const double s_delta = sin(delta);
+    const double c_delta = cos(delta);
+    const double denom = l1 * (2.0 * m1 + m2 - m2 * cos(2.0 * delta));
+    const double denom2 = l2 * (2.0 * m1 + m2 - m2 * cos(2.0 * delta));
+
+    dydt[0] = dq1;
+    dydt[1] = dq2;
+
+    dydt[2] = (
+        -g * (2.0 * m1 + m2) * sin(q1)
+        - m2 * g * sin(q1 - 2.0 * q2)
+        - 2.0 * s_delta * m2 * (dq2 * dq2 * l2 + dq1 * dq1 * l1 * c_delta)
+    ) / denom;
+
+    dydt[3] = (
+        2.0 * s_delta * (
+            dq1 * dq1 * l1 * (m1 + m2)
+            + g * (m1 + m2) * cos(q1)
+            + dq2 * dq2 * l2 * m2 * c_delta
+        )
+    ) / denom2;
+}
+
+void double_pendulum_integrate_rk4(
+    const double* y0,
+    double dt,
+    int n_steps,
+    const double* params,
+    double* traj_out
+) {
+    double y[4], y_tmp[4];
+    double k1[4], k2[4], k3[4], k4[4];
+
+    for (int j = 0; j < 4; ++j) {
+        y[j] = y0[j];
+        traj_out[j] = y0[j];
+    }
+
+    for (int step = 1; step <= n_steps; ++step) {
+        double t = (step - 1) * dt;
+        double_pendulum_rhs(y, k1, t, params);
+
+        for (int j = 0; j < 4; ++j) y_tmp[j] = y[j] + 0.5 * dt * k1[j];
+        double_pendulum_rhs(y_tmp, k2, t + 0.5 * dt, params);
+
+        for (int j = 0; j < 4; ++j) y_tmp[j] = y[j] + 0.5 * dt * k2[j];
+        double_pendulum_rhs(y_tmp, k3, t + 0.5 * dt, params);
+
+        for (int j = 0; j < 4; ++j) y_tmp[j] = y[j] + dt * k3[j];
+        double_pendulum_rhs(y_tmp, k4, t + dt, params);
+
+        for (int j = 0; j < 4; ++j) {
+            y[j] += (dt / 6.0) * (k1[j] + 2.0 * k2[j] + 2.0 * k3[j] + k4[j]);
+            traj_out[step * 4 + j] = y[j];
+        }
+    }
+}
