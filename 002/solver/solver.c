@@ -208,3 +208,69 @@ void double_pendulum_integrate_rk4(
         }
     }
 }
+
+/*
+ * Computes Poincaré section crossings (Lecture 003, Slide 16):
+ * Records (q2 wrapped to [-pi, pi], p2) whenever q1 crosses 0 with dq1 > 0.
+ * Returns the number of crossings recorded.
+ */
+int double_pendulum_poincare_rk4(
+    const double* y0,
+    double dt,
+    int n_steps,
+    const double* params,
+    double* out_q2,
+    double* out_p2,
+    int max_crossings
+) {
+    const double l1 = params[1];
+    const double l2 = params[2];
+    const double m2 = params[4];
+    const double pi = 3.14159265358979323846;
+
+    double y[4], y_prev[4], y_tmp[4];
+    double k1[4], k2[4], k3[4], k4[4];
+
+    for (int j = 0; j < 4; ++j) y[j] = y0[j];
+
+    int count = 0;
+    for (int step = 1; step <= n_steps; ++step) {
+        for (int j = 0; j < 4; ++j) y_prev[j] = y[j];
+
+        double t = (step - 1) * dt;
+        double_pendulum_rhs(y, k1, t, params);
+        for (int j = 0; j < 4; ++j) y_tmp[j] = y[j] + 0.5 * dt * k1[j];
+        double_pendulum_rhs(y_tmp, k2, t + 0.5 * dt, params);
+        for (int j = 0; j < 4; ++j) y_tmp[j] = y[j] + 0.5 * dt * k2[j];
+        double_pendulum_rhs(y_tmp, k3, t + 0.5 * dt, params);
+        for (int j = 0; j < 4; ++j) y_tmp[j] = y[j] + dt * k3[j];
+        double_pendulum_rhs(y_tmp, k4, t + dt, params);
+
+        for (int j = 0; j < 4; ++j) {
+            y[j] += (dt / 6.0) * (k1[j] + 2.0 * k2[j] + 2.0 * k3[j] + k4[j]);
+        }
+
+        /* Detect crossing q1 = 0 (modulo 2*pi) with dq1 > 0 */
+        double q1_prev = y_prev[0];
+        double q1_curr = y[0];
+
+        if (q1_prev < 0.0 && q1_curr >= 0.0 && y[2] > 0.0) {
+            double frac = -q1_prev / (q1_curr - q1_prev);
+            double q1_c  = 0.0;
+            double q2_c  = y_prev[1] + frac * (y[1] - y_prev[1]);
+            double dq1_c = y_prev[2] + frac * (y[2] - y_prev[2]);
+            double dq2_c = y_prev[3] + frac * (y[3] - y_prev[3]);
+
+            /* Canonical momentum p2 = dL/d(dq2) = m2*l2^2*dq2 + m2*l1*l2*dq1*cos(q1 - q2) */
+            double p2_c = m2 * l2 * l2 * dq2_c + m2 * l1 * l2 * dq1_c * cos(q1_c - q2_c);
+            double q2_wrapped = remainder(q2_c, 2.0 * pi);
+
+            if (count < max_crossings) {
+                out_q2[count] = q2_wrapped;
+                out_p2[count] = p2_c;
+                count++;
+            }
+        }
+    }
+    return count;
+}
