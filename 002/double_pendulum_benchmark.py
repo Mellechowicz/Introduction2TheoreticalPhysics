@@ -70,6 +70,42 @@ def load_double_pendulum_c_lib():
     return lib
 
 
+def initial_state_for_energy(
+    E_target: float,
+    q2_0: float,
+    dq2_0: float = 0.0,
+    params_dict: dict[str, float] | None = None,
+) -> np.ndarray | None:
+    """
+    Finds initial state y0 = [q1=0, q2=q2_0, dq1>0, dq2=dq2_0] on the Poincaré
+    surface q1 = 0 corresponding to total mechanical energy E_target.
+    For m1=m2=1, l1=l2=1, g=1 at q1=0:
+      V(0, q2) = -(m1 + m2)*g*l1 - m2*g*l2*cos(q2) = -2 - cos(q2)
+      T(0, q2, dq1, dq2) = 1/2 (m1+m2) l1^2 dq1^2 + 1/2 m2 l2^2 dq2^2 + m2 l1 l2 dq1 dq2 cos(q2)
+    """
+    p = params_dict or {"g": 1.0, "l1": 1.0, "l2": 1.0, "m1": 1.0, "m2": 1.0}
+    g, l1, l2, m1, m2 = p["g"], p["l1"], p["l2"], p["m1"], p["m2"]
+
+    V0 = -(m1 + m2) * g * l1 - m2 * g * l2 * np.cos(q2_0)
+    T_needed = E_target - V0
+    if T_needed <= 0.0:
+        return None
+
+    # Quadratic equation for dq1: A * dq1^2 + B * dq1 + C = 0
+    A = 0.5 * (m1 + m2) * l1**2
+    B = m2 * l1 * l2 * dq2_0 * np.cos(q2_0)
+    C = 0.5 * m2 * l2**2 * dq2_0**2 - T_needed
+
+    disc = B**2 - 4.0 * A * C
+    if disc <= 0.0:
+        return None
+
+    dq1_0 = (-B + np.sqrt(disc)) / (2.0 * A)
+    if dq1_0 <= 0.0:
+        return None
+    return np.array([0.0, q2_0, dq1_0, dq2_0], dtype=np.float64)
+
+
 def run_benchmark_and_poincare(save_path: str = "double_pendulum_benchmark.png") -> None:
     gen = build_double_pendulum_generator()
     lib = load_double_pendulum_c_lib()
@@ -113,12 +149,59 @@ def run_benchmark_and_poincare(save_path: str = "double_pendulum_benchmark.png")
     print(f"  Speedup Factor (SciPy / C)    : {speedup:.1f}x faster")
     print(f"  Max trajectory difference (t<=10s): {max_diff:.3e} rad")
 
-    fig, ax = plt.subplots(figsize=(7, 4.5))
-    ax.plot(t_eval[:8000], sol_scipy.y[0, :8000], "k-", label="SciPy DOP853")
-    ax.plot(t_eval[:8000], traj_c[:8000, 0], "r--", label="C RK4")
-    ax.legend()
-    fig.savefig(save_path, dpi=140)
+    # --- 2. Poincaré Section via Compiled C Library (Lecture 003, Slide 16) ---
+    # We compute 2 regimes in under 0.2 seconds thanks to compiled C:
+    #   (A) Regular regime: E = -2.5 m*g*l (minimum energy is -3.0 m*g*l)
+    #   (B) Chaotic regime: E = -1.2 m*g*l (exact energy from Lecture 003, Slide 16!)
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), constrained_layout=True)
+
+    # Panel 1: Trajectory comparison SciPy vs C
+    axes[0].plot(t_eval[:10000], sol_scipy.y[0, :10000], "k-", lw=2.0, label=r"$q_1(t)$ SciPy DOP853")
+    axes[0].plot(t_eval[:10000], traj_c[:10000, 0], "r--", lw=1.4, label=r"$q_1(t)$ Compiled C RK4")
+    axes[0].plot(t_eval[:10000], traj_c[:10000, 1], color="#1f77b4", lw=1.3, alpha=0.85, label=r"$q_2(t)$ Compiled C RK4")
+    axes[0].set_xlabel(r"Dimensionless Time $t\sqrt{g/\ell}$", fontsize=11)
+    axes[0].set_ylabel(r"Angles $q_1, q_2$ [rad]", fontsize=11)
+    axes[0].set_title(f"SciPy vs. Compiled C ({speedup:.0f}x Speedup)", fontsize=12)
+    axes[0].grid(True, alpha=0.3)
+    axes[0].legend(loc="upper right", fontsize=9)
+
+    # Panel 2: Regular Poincaré Section (E = -2.5 m*g*l)
+    max_cross = 300
+    out_q2 = np.zeros(max_cross, dtype=np.float64)
+    out_p2 = np.zeros(max_cross, dtype=np.float64)
+
+    for q2_init in np.linspace(-0.75, 0.75, 9):
+        y0_reg = initial_state_for_energy(E_target=-2.5, q2_0=q2_init, dq2_0=0.0, params_dict=param_dict)
+        if y0_reg is None:
+            continue
+        n_found = lib.double_pendulum_poincare_rk4(y0_reg, 0.005, 180000, params_arr, out_q2, out_p2, max_cross)
+        axes[1].scatter(out_q2[:n_found], out_p2[:n_found], s=4, alpha=0.8)
+
+    axes[1].set_xlabel(r"Angle $q_2$ [rad] (at $q_1 = 0, \dot{q}_1 > 0$)", fontsize=11)
+    axes[1].set_ylabel(r"Canonical Momentum $p_2$", fontsize=11)
+    axes[1].set_title(r"Poincaré Section: Regular ($E = -2.5\,mg\ell$)", fontsize=12)
+    axes[1].grid(True, alpha=0.3)
+
+    # Panel 3: Chaotic Poincaré Section (E = -1.2 m*g*l — Lecture 003, Slide 16)
+    for q2_init in np.linspace(-2.0, 2.0, 10):
+        y0_ch = initial_state_for_energy(E_target=-1.2, q2_0=q2_init, dq2_0=0.0, params_dict=param_dict)
+        if y0_ch is None:
+            continue
+        n_found = lib.double_pendulum_poincare_rk4(y0_ch, 0.004, 250000, params_arr, out_q2, out_p2, max_cross)
+        axes[2].scatter(out_q2[:n_found], out_p2[:n_found], s=4, alpha=0.75)
+
+    axes[2].set_xlim(-np.pi, np.pi)
+    axes[2].set_xticks([-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi], [r"$-\pi$", r"$-\pi/2$", r"$0$", r"$\pi/2$", r"$\pi$"])
+    axes[2].set_xlabel(r"Angle $q_2$ [rad] (at $q_1 = 0, \dot{q}_1 > 0$)", fontsize=11)
+    axes[2].set_ylabel(r"Canonical Momentum $p_2$", fontsize=11)
+    axes[2].set_title(r"Poincaré Section: Chaos ($E = -1.2\,mg\ell$, Lec. 003)", fontsize=12)
+    axes[2].grid(True, alpha=0.3)
+
+    fig.savefig(save_path, dpi=160)
+    print(f"[Double Pendulum] Saved benchmark & Poincaré sections to {save_path}")
 
 
 if __name__ == "__main__":
     run_benchmark_and_poincare()
+    if "--no-show" not in sys.argv:
+        plt.show()
