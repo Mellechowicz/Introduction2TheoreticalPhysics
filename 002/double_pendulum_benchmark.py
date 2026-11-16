@@ -166,7 +166,7 @@ def run_benchmark_and_poincare(save_path: str = "double_pendulum_benchmark.png")
     axes[0].legend(loc="upper right", fontsize=9)
 
     # Panel 2: Regular Poincaré Section (E = -2.5 m*g*l)
-    max_cross = 300
+    max_cross = 600
     out_q2 = np.zeros(max_cross, dtype=np.float64)
     out_p2 = np.zeros(max_cross, dtype=np.float64)
 
