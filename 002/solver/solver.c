@@ -251,10 +251,10 @@ int double_pendulum_poincare_rk4(
         }
 
         /* Detect crossing q1 = 0 (modulo 2*pi) with dq1 > 0 */
-        double q1_prev = y_prev[0];
-        double q1_curr = y[0];
+        double q1_prev = remainder(y_prev[0], 2.0 * pi);
+        double q1_curr = remainder(y[0], 2.0 * pi);
 
-        if (q1_prev < 0.0 && q1_curr >= 0.0 && y[2] > 0.0) {
+        if (q1_prev < 0.0 && q1_curr >= 0.0 && (q1_curr - q1_prev) < pi && y[2] > 0.0) {
             double frac = -q1_prev / (q1_curr - q1_prev);
             double q1_c  = 0.0;
             double q2_c  = y_prev[1] + frac * (y[1] - y_prev[1]);
