@@ -51,6 +51,7 @@ Instead of starting directly with low-level C memory management and manual point
 | Meeting | Directory | Title & Core Focus | Lecture Alignment | Syllabus Laboratory Topic Covered |
 | :---: | :--- | :--- | :--- | :--- |
 | **001** | [`001/`](./001/README.md) | **Symbolic Theoretical Physics & Phase-Space Visualization (`SymPy` + `Matplotlib`)** | Lectures 001–003 (Euler–Lagrange eqs., simple pendulum, bead on a rotating hoop, Legendre transform, phase portraits) | Analytical/symbolic derivation of EOMs, effective potentials, bifurcation analysis, and phase portraits |
+| **002** | [`002/`](./002/README.md) | **Numerical Integration (`SciPy`) & Accelerating Calculations with Compiled C Libraries (`gcc` + `ctypes`)** | Lectures 001, 003, 004 (Double pendulum, Hamilton's eqs., energy conservation, chaos & Poincaré sections) | Bridging `SymPy` (`ccode` / `LagrangesMethod`) with `scipy.integrate.solve_ivp` and compiled C shared libraries (`libsolver.so`) |
 
 ---
 
@@ -62,6 +63,12 @@ Instead of starting directly with low-level C memory management and manual point
   1. *Simple Pendulum* (Lecture 001 Ex. 1 & Lecture 003 Slide 11): Phase portrait showing closed libration orbits ($E < mg\ell$), the separatrix ($E = mg\ell$), and open rotation trajectories ($E > mg\ell$).
   2. *Bead on a Rotating Hoop* (Lecture 001 Ex. 2): Symbolic derivation of the effective potential $V_{\text{eff}}(\theta)$, critical angular velocity $\omega_c = \sqrt{g/R}$, and pitchfork bifurcation of equilibria.
   3. *Particle on a Sphere & Atwood Machine* (Lectures 002–004): Symbolic treatment of holonomic constraints with Lagrange multipliers $\lambda$ and canonical Poisson brackets $\{q_i, p_j\} = \delta_{ij}$.
+
+### Meeting 2: [`002/README.md`](./002/README.md) — `SciPy` and Compiling C Libraries for Python
+* **Goals:** Master numerical ODE integration with `scipy.integrate.solve_ivp` (`RK45`, `DOP853`, event detection), understand why pure Python loops and callback overhead limit performance, automatically generate C code from `SymPy` (`sympy.physics.mechanics.LagrangesMethod` + `ccode`), compile shared libraries (`.so`) using `gcc -O3 -shared -fPIC`, and invoke them from Python via `ctypes` (`np.ctypeslib.ndpointer`) for a **50x–150x speedup**.
+* **Physics Examples from Lectures:**
+  1. *Harmonic & Anharmonic Oscillator*: Stability comparison of explicit Euler, symplectic Velocity Verlet, 4th-order Runge–Kutta (RK4) in C, and adaptive `solve_ivp`.
+  2. *Plane Double Pendulum & Poincaré Sections* (Lecture 001 Ex. 3 & Lecture 003 Slide 16): Automated symbolic-to-C pipeline for the strongly coupled $2\times 2$ mass matrix $\mathbf{M}(\mathbf{q})\ddot{\mathbf{q}} = \mathbf{F}(\mathbf{q}, \dot{\mathbf{q}})$, wall-clock benchmark (`SciPy` vs. compiled C RK4), energy conservation verification, and generating a Poincaré section $(\theta_2, p_2)$ at $\theta_1 = 0, \dot{\theta}_1 > 0$ contrasting quasi-periodic and chaotic regimes.
 
 ---
 

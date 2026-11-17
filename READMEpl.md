@@ -51,6 +51,7 @@ Zamiast rozpoczynać zajęcia od niskopoziomowego zarządzania pamięcią w jęz
 | Spotkanie | Katalog | Tytuł i główny temat | Powiązanie z wykładami | Zagadnienie z sylabusa realizowane na zajęciach |
 | :---: | :--- | :--- | :--- | :--- |
 | **001** | [`001/`](./001/READMEpl.md) | **Obliczenia symboliczne i wizualizacja przestrzeni fazowej (`SymPy` + `Matplotlib`)** | Wykłady 001–003 (Równania Eulera–Lagrange'a, wahadło matematyczne, koralik na obracającej się obręczy, transformacja Legendre'a, portrety fazowe) | Analityczne/symboliczne wyprowadzanie równań ruchu, potencjały efektywne, analiza bifurkacji i portrety fazowe |
+| **002** | [`002/`](./002/READMEpl.md) | **Całkowanie numeryczne (`SciPy`) oraz kompilacja i użycie bibliotek C w Pythonie (`gcc` + `ctypes`)** | Wykłady 001, 003, 004 (Wahadło podwójne, równania Hamiltona, zachowanie energii, chaos i przekroje Poincarégo) | Łączenie `SymPy` (`ccode` / `LagrangesMethod`) z `scipy.integrate.solve_ivp` oraz kompilacją bibliotek współdzielonych C (`libsolver.so`) |
 
 ---
 
@@ -62,6 +63,12 @@ Zamiast rozpoczynać zajęcia od niskopoziomowego zarządzania pamięcią w jęz
   1. *Wahadło matematyczne* (Wykład 001 Przykład 1 i Wykład 003 Slajd 11): Portret fazowy ukazujący zamknięte orbity oscylacyjne ($E < mg\ell$), separatrysę ($E = mg\ell$) oraz otwarte trajektorie rotacyjne ($E > mg\ell$).
   2. *Koralik na obracającej się obręczy* (Wykład 001 Przykład 2): Symboliczne wyznaczenie potencjału efektywnego $V_{\text{eff}}(\theta)$, krytycznej prędkości kątowej $\omega_c = \sqrt{g/R}$ oraz bifurkacji widełkowej położeń równowagi.
   3. *Cząstka na sferze i maszyna Atwooda* (Wykłady 002–004): Symboliczna obsługa więzów holonomicznych metodą mnożników Lagrange'a $\lambda$ oraz kanonicznych nawiasów Poissona $\{q_i, p_j\} = \delta_{ij}$.
+
+### Spotkanie 2: [`002/READMEpl.md`](./002/READMEpl.md) — `SciPy` oraz kompilacja bibliotek C dla Pythona
+* **Cele:** Opanowanie całkowania numerycznego układów ODE za pomocą `scipy.integrate.solve_ivp` (`RK45`, `DOP853`, detekcja zdarzeń `events`), zrozumienie wąskich gardeł wydajnościowych czystego Pythona, automatyczne generowanie kodu C z `SymPy` (`sympy.physics.mechanics.LagrangesMethod` + `ccode`), kompilacja bibliotek współdzielonych (`.so`) kompilatorem `gcc -O3 -shared -fPIC` oraz wywoływanie ich z Pythona przez `ctypes` (`np.ctypeslib.ndpointer`) zapewniające **50x–150x przyspieszenie**.
+* **Przykłady fizyczne z wykładów:**
+  1. *Oscylator harmoniczny i anharmoniczny*: Porównanie stabilności jawnej metody Eulera, symplektycznej metody Velocity Verlet, metody Rungego–Kutty 4. rzędu (RK4) w C oraz adaptacyjnego `solve_ivp`.
+  2. *Płaskie wahadło podwójne i przekroje Poincarégo* (Wykład 001 Przykład 3 i Wykład 003 Slajd 16): Automatyczny potok od lagranżjanu do biblioteki C dla silnie sprzężonego układu $\mathbf{M}(\mathbf{q})\ddot{\mathbf{q}} = \mathbf{F}(\mathbf{q}, \dot{\mathbf{q}})$, pomiar przyspieszenia (`SciPy` vs. skompilowane RK4 w C), weryfikacja zachowania energii oraz wyznaczenie przekroju Poincarégo $(\theta_2, p_2)$ dla $\theta_1 = 0, \dot{\theta}_1 > 0$ w reżimie regularnym i chaotycznym.
 
 ---
 
