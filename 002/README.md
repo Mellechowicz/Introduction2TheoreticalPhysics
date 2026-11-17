@@ -1,5 +1,8 @@
 # Laboratory Class 002 — Numerical Integration (`SciPy`) & Accelerating Python with Compiled C Libraries (`gcc` + `ctypes`)
 
+Wersja po polsku dostępna w pliku [`READMEpl.md`](./READMEpl.md).
+
+---
 
 ## 1. Goals of the Class
 
@@ -89,3 +92,26 @@ Because this system has $s = 2$ degrees of freedom (4D phase space $(q_1, q_2, p
 * At higher energy ($E = -1.2\,mg\ell$, Lecture 003 Slide 16), the tori break down and a single trajectory fills a 2D area with **scattered points** — the signature of deterministic Hamiltonian chaos.
 
 ---
+
+## 5. Tasks for Students
+
+### Task 1: Anharmonic (Duffing) Oscillator in C and SciPy
+1. In [`oscillator_integrators.py`](./oscillator_integrators.py), set the quartic anharmonicity parameter $\alpha = 0.5$ in the potential $V(x) = \frac{1}{2}kx^2 + \frac{1}{4}m\alpha x^4$.
+2. Run the simulation for three different time steps $\Delta t \in \{0.05, 0.01, 0.002\}$ up to $t_{\max} = 200\text{ s}$.
+3. Verify numerically that the global energy error at $t_{\max}$ scales as $\mathcal{O}(\Delta t^2)$ for Velocity Verlet and $\mathcal{O}(\Delta t^4)$ for RK4 by plotting $\max_t |E(t) - E_0|/E_0$ versus $\Delta t$ on a `loglog` plot in `Matplotlib`.
+
+### Task 2: Automatic C Solver Generation from `SymPy` for an Elastic Pendulum
+1. Consider a 2-DOF **Elastic (Spring) Pendulum**: a mass $m$ suspended on a spring of stiffness $k$ and equilibrium length $\ell_0$ swinging in a vertical plane with generalized coordinates $(r(t), \theta(t))$:
+   $$L(r, \theta, \dot{r}, \dot{\theta}) = \frac{1}{2}m\left(\dot{r}^2 + r^2\dot{\theta}^2\right) + mgr\cos\theta - \frac{1}{2}k(r - \ell_0)^2.$$
+2. Use [`LagrangianToC`](./lagrangian_to_c.py) (`gen.generate_c_solver_source("elastic_pendulum")`) to automatically generate a C file `solver/elastic_pendulum.c`, compile it with [`CSharedLibraryCompiler`](./ccompiler.py), and run it from Python via `ctypes`.
+3. Compare the trajectory $(x(t), y(t)) = (r\sin\theta, -r\cos\theta)$ against `scipy.integrate.solve_ivp` for the **2:1 parametric resonance** condition where the spring frequency $\omega_r = \sqrt{k/m}$ is twice the pendulum frequency $\omega_\theta = \sqrt{g/\ell_0}$ ($\omega_r = 2\omega_\theta$), observing the periodic energy exchange between radial bouncing and angular swinging!
+
+### Task 3: Sensitivity to Initial Conditions (Butterfly Effect) in the Double Pendulum
+1. Using the compiled C function `double_pendulum_integrate_rk4` in [`double_pendulum_benchmark.py`](./double_pendulum_benchmark.py), simulate two trajectories with initial angles differing by $\Delta q_1(0) = 10^{-7}\text{ rad}$:
+   * Pair A in the **regular regime** ($q_1(0) = 0.2, q_2(0) = 0.2, \dot{q}_1(0) = \dot{q}_2(0) = 0$),
+   * Pair B in the **chaotic regime** ($q_1(0) = 2.0, q_2(0) = 2.0, \dot{q}_1(0) = \dot{q}_2(0) = 0$).
+2. Plot the phase-space separation $\ln\|\mathbf{y}^{(2)}(t) - \mathbf{y}^{(1)}(t)\|$ vs. time $t$ for both pairs and estimate the positive **maximal Lyapunov exponent** $\lambda_{\max}$ from the slope of the linear growth region in the chaotic regime.
+
+### Task 4: Parallelizing Parameter Scans with OpenMP in C (Optional / Bonus)
+1. Add a function `batch_poincare_omp(...)` in `solver/solver.c` decorated with `#pragma omp parallel for` that computes Poincaré section crossings for 32 different initial conditions simultaneously across all CPU cores.
+2. Compile with `flags=["-O3", "-fopenmp"]` in `CSharedLibraryCompiler` and measure the additional multi-core speedup on your machine.
