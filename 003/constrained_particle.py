@@ -126,7 +126,142 @@ def simulate_particle_on_sphere() -> dict:
     }
 
 
+def simulate_swinging_atwood() -> dict:
+    """
+    Symbolically derives the EOMs for the Swinging Atwood Machine (Lecture 004, Slide 12)
+    and integrates both the integrable case (M/m = 3) and a non-integrable case (M/m = 1.6).
+    """
+    t = sp.symbols("t", real=True)
+    m, M, g = sp.symbols("m M g", positive=True, real=True)
+    r = sp.Function("r")(t)
+    theta = sp.Function("theta")(t)
+    r_dot, theta_dot = sp.diff(r, t), sp.diff(theta, t)
+    r_ddot, theta_ddot = sp.diff(r_dot, t), sp.diff(theta_dot, t)
+
+    # Lagrangian from Lecture 004, Slide 12:
+    L = (
+        sp.Rational(1, 2) * (M + m) * r_dot**2
+        + sp.Rational(1, 2) * m * r**2 * theta_dot**2
+        + m * g * r * sp.cos(theta)
+        - M * g * r
+    )
+
+    el_r = sp.simplify(sp.diff(sp.diff(L, r_dot), t) - sp.diff(L, r))
+    el_theta = sp.simplify(sp.diff(sp.diff(L, theta_dot), t) - sp.diff(L, theta))
+    sol_acc = sp.solve([sp.Eq(el_r, 0), sp.Eq(el_theta, 0)], (r_ddot, theta_ddot))
+
+    print("\n=== 2. Swinging Atwood Machine (Lecture 004, Slide 12) ===")
+    print("  r_ddot     =", sp.simplify(sol_acc[r_ddot]))
+    print("  theta_ddot =", sp.simplify(sol_acc[theta_ddot]))
+
+    r_sym, th_sym, dr_sym, dth_sym = sp.symbols("r_s th_s dr_s dth_s", real=True)
+    subs_vars = {r: r_sym, theta: th_sym, r_dot: dr_sym, theta_dot: dth_sym}
+    r_ddot_fn = sp.lambdify(
+        (r_sym, th_sym, dr_sym, dth_sym, m, M, g),
+        sol_acc[r_ddot].subs(subs_vars),
+        modules="numpy",
+    )
+    th_ddot_fn = sp.lambdify(
+        (r_sym, th_sym, dr_sym, dth_sym, m, M, g),
+        sol_acc[theta_ddot].subs(subs_vars),
+        modules="numpy",
+    )
+
+    results = {}
+    for label, M_ratio, th0, t_max in [
+        ("Integrable (M/m = 3.0)", 3.0, np.pi / 2.2, 22.0),
+        ("Chaotic (M/m = 1.65)", 1.65, np.pi / 2.8, 28.0),
+    ]:
+        m_val, M_val, g_val = 1.0, M_ratio, 1.0
+
+        def rhs(t_val: float, y: np.ndarray) -> list[float]:
+            rv, thv, drv, dthv = y
+            return [
+                drv,
+                dthv,
+                float(r_ddot_fn(rv, thv, drv, dthv, m_val, M_val, g_val)),
+                float(th_ddot_fn(rv, thv, drv, dthv, m_val, M_val, g_val)),
+            ]
+
+        y0 = [1.0, th0, 0.0, 0.0]
+        t_eval = np.linspace(0.0, t_max, 3000)
+        sol = solve_ivp(rhs, (0.0, t_max), y0, t_eval=t_eval, method="DOP853", rtol=1e-10, atol=1e-12)
+        rv, thv = sol.y[0], sol.y[1]
+        results[label] = {
+            "x": rv * np.sin(thv),
+            "y": -rv * np.cos(thv),
+        }
+
+    return results
+
+
+def plot_constrained_systems(save_path: str = "constrained_single_particle.png") -> None:
+    sphere_data = simulate_particle_on_sphere()
+    atwood_data = simulate_swinging_atwood()
+
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), constrained_layout=True)
+
+    # Panel 1: Particle sliding off a sphere and detaching at cos(theta*) = 2/3
+    R = sphere_data["R"]
+    phi_circle = np.linspace(0.0, np.pi, 200)
+    axes[0].fill_between(R * np.sin(phi_circle), -R, R * np.cos(phi_circle), color="#e0e6ed", alpha=0.7, label="Fixed Sphere ($r = R$)")
+    axes[0].plot(R * np.sin(phi_circle), R * np.cos(phi_circle), "k-", lw=1.5)
+    axes[0].plot(sphere_data["x_c"], sphere_data["y_c"], color="#1f77b4", lw=2.5, label=r"Constrained slide ($N > 0$)")
+    axes[0].plot(sphere_data["x_free"], sphere_data["y_free"], color="crimson", lw=2.2, ls="--", label=r"Parabolic free fall ($N = 0$)")
+    axes[0].scatter(
+        [sphere_data["x_det"]],
+        [sphere_data["y_det"]],
+        color="red",
+        edgecolors="black",
+        s=85,
+        zorder=5,
+        label=rf"Detachment $\theta^* = {np.degrees(sphere_data['th_detach']):.2f}^\circ$",
+    )
+    axes[0].set_aspect("equal", adjustable="box")
+    axes[0].set_xlim(0.0, 1.8 * R)
+    axes[0].set_ylim(-R, 1.15 * R)
+    axes[0].set_xlabel(r"$x / R$", fontsize=11)
+    axes[0].set_ylabel(r"$y / R$", fontsize=11)
+    axes[0].set_title(r"Particle on a Sphere ($\cos\theta^* = 2/3$, Lec. 002/003)", fontsize=11.5)
+    axes[0].grid(True, alpha=0.3)
+    axes[0].legend(loc="upper right", fontsize=8.5)
+
+    # Panel 2: Normal force N(theta) / (m*g) vs angle theta
+    th_deg = np.degrees(sphere_data["th_c"])
+    N_norm = sphere_data["N_c"] / (sphere_data["m"] * sphere_data["g"])
+    axes[1].plot(th_deg, N_norm, color="#1f77b4", lw=2.5, label=r"Numerical $N(\theta)/(mg)$")
+    axes[1].plot(
+        th_deg,
+        3.0 * np.cos(sphere_data["th_c"]) - 2.0,
+        "k:",
+        lw=2.0,
+        label=r"Analytical $3\cos\theta - 2$",
+    )
+    axes[1].axhline(0.0, color="crimson", ls="--", lw=1.2)
+    axes[1].axvline(np.degrees(np.arccos(2.0 / 3.0)), color="crimson", ls="--", lw=1.2, label=r"$\theta^* = \arccos(2/3) \approx 48.19^\circ$")
+    axes[1].set_xlabel(r"Angle $\theta$ [deg]", fontsize=11)
+    axes[1].set_ylabel(r"Normal Force $\lambda / (mg)$", fontsize=11)
+    axes[1].set_title(r"Lagrange Multiplier $\lambda(\theta) = mg(3\cos\theta - 2)$", fontsize=11.5)
+    axes[1].grid(True, alpha=0.3)
+    axes[1].legend(loc="upper right", fontsize=9)
+
+    # Panel 3: Swinging Atwood Machine Orbits (Lecture 004, Slide 12)
+    colors = ["#1f77b4", "#ff7f0e"]
+    for (label, orbit), col in zip(atwood_data.items(), colors):
+        axes[2].plot(orbit["x"], orbit["y"], color=col, lw=1.3, alpha=0.85, label=label)
+    axes[2].scatter([0.0], [0.0], color="black", marker="^", s=70, zorder=5, label="Pulley (0, 0)")
+    axes[2].set_aspect("equal", adjustable="box")
+    axes[2].set_xlabel(r"$x = r\sin\theta$", fontsize=11)
+    axes[2].set_ylabel(r"$y = -r\cos\theta$", fontsize=11)
+    axes[2].set_title("Swinging Atwood Machine Orbits (Lecture 004, Slide 12)", fontsize=11.5)
+    axes[2].grid(True, alpha=0.3)
+    axes[2].legend(loc="lower left", fontsize=8.5)
+
+    fig.savefig(save_path, dpi=160)
+    print(f"\n[Constrained Particle] Saved figure to {save_path}")
+
 
 if __name__ == "__main__":
-    res = simulate_particle_on_sphere()
-    print("Detached at x =", res["x_det"], "y =", res["y_det"])
+    plot_constrained_systems()
+    if "--no-show" not in sys.argv:
+        plt.show()
