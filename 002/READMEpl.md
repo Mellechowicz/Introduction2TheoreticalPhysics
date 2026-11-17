@@ -17,7 +17,7 @@ Podczas tych zajęć poznasz **dwupoziomowy warsztat numeryczny**, który będzi
    * Zrozumienie, dlaczego wywołania zwrotne (callbacks) do Pythona wewnątrz pętli czasowej stanowią wąskie gardło wydajnościowe,
    * Automatyczne generowanie kodu C z lagranżjanu `SymPy` za pomocą klasy `LagrangianToC` (`sympy.physics.mechanics.LagrangesMethod` + `ccode`),
    * Kompilacja plików źródłowych C (`solver.c`) do bibliotek współdzielonych (`libsolver.so`) przy użyciu `gcc -O3 -shared -fPIC` (lub automatycznie za pomocą `CSharedLibraryCompiler`),
-   * Bezpośrednie przekazywanie ciągłych tablic `NumPy` do wskaźników w języku C przez `ctypes` (`np.ctypeslib.ndpointer`), co daje **50x-100x przyspieszenie** względem czystego Pythona/SciPy!
+   * Bezpośrednie przekazywanie ciągłych tablic `NumPy` do wskaźników w języku C przez `ctypes` (`np.ctypeslib.ndpointer`), co daje **50x–150x przyspieszenie** względem czystego Pythona/SciPy!
 
 ---
 
