@@ -131,6 +131,6 @@ class Animation2D:
             func=self.update_frame,
             frames=frames,
             interval=interval,
-            blit=True,
+            blit=False,
         )
         plt.show()
