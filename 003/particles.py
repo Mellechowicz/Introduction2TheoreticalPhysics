@@ -20,6 +20,7 @@ import sys
 from ctypes import POINTER, c_double, c_int, cdll
 import numpy as np
 import sympy as sp
+from scipy.linalg import eigh
 import matplotlib.pyplot as plt
 
 # Add ../002 to sys.path to reuse CSharedLibraryCompiler
@@ -92,9 +93,31 @@ def load_particles_library():
     return lib
 
 
+def compute_ring_normal_modes(masses: np.ndarray, k_bonds: np.ndarray) -> np.ndarray:
+    """
+    Computes the 1D circumferential normal-mode angular frequencies omega_n
+    of a closed ring of N masses m_i connected by springs k_i by solving the
+    generalized eigenvalue problem K * u = omega^2 * M * u with `scipy.linalg.eigh`.
+    """
+    N = len(masses)
+    K_mat = np.zeros((N, N), dtype=np.float64)
+    for i in range(N):
+        j = (i + 1) % N
+        k_val = k_bonds[i]
+        K_mat[i, i] += k_val
+        K_mat[j, j] += k_val
+        K_mat[i, j] -= k_val
+        K_mat[j, i] -= k_val
+
+    M_mat = np.diag(masses)
+    eigvals, _ = eigh(K_mat, M_mat)
+    return np.sqrt(np.maximum(eigvals, 0.0))
+
+
 def main() -> None:
     # Parse optional particle count from command line (ignoring flags like --no-show)
-    n_particles = int(sys.argv[1]) if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else 12
+    pos_args = [a for a in sys.argv[1:] if not a.startswith("-")]
+    n_particles = int(pos_args[0]) if pos_args else 12
     n_particles = max(3, min(n_particles, 256))
 
     derive_2d_spring_force_sympy()
@@ -157,6 +180,89 @@ def main() -> None:
     print(f"\n[Coupled Ring] Simulated N = {n_particles} particles for {n_steps} steps (t = {n_steps * dt:.1f} s)")
     print(f"[Coupled Ring] Max relative energy error (Velocity Verlet in C): {rel_drift:.3e}")
 
+    # Normal modes analysis
+    omega_num = compute_ring_normal_modes(masses, k_bonds)
+
+    # Generate 3-panel summary figure
+    t_grid = np.linspace(0.0, n_steps * dt, n_steps + 1)
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), constrained_layout=True)
+
+    # Panel 1: 2D trajectories and initial/final ring configuration
+    for i in range(n_particles):
+        axes[0].plot(traj_x[:, i], traj_y[:, i], lw=1.0, alpha=0.7)
+    axes[0].plot(
+        np.append(traj_x[0], traj_x[0, 0]),
+        np.append(traj_y[0], traj_y[0, 0]),
+        "k--",
+        lw=1.2,
+        alpha=0.6,
+        label="Initial ring ($t=0$)",
+    )
+    axes[0].plot(
+        np.append(traj_x[-1], traj_x[-1, 0]),
+        np.append(traj_y[-1], traj_y[-1, 0]),
+        "b-o",
+        ms=5,
+        lw=1.5,
+        label=f"Final ring ($t={t_grid[-1]:.0f}$ s)",
+    )
+    axes[0].set_aspect("equal", adjustable="box")
+    axes[0].set_xlabel(r"$x$", fontsize=11)
+    axes[0].set_ylabel(r"$y$", fontsize=11)
+    axes[0].set_title(f"2D Coupled Particle Ring ($N = {n_particles}$)", fontsize=12)
+    axes[0].grid(True, alpha=0.3)
+    axes[0].legend(loc="upper right", fontsize=8.5)
+
+    # Panel 2: Kinetic, Potential, and Total Energy vs time
+    axes[1].plot(t_grid, T_hist, color="#1f77b4", lw=1.5, label=r"Kinetic Energy $T(t)$")
+    axes[1].plot(t_grid, V_hist, color="#ff7f0e", lw=1.5, label=r"Potential Energy $V(t)$")
+    axes[1].plot(t_grid, E_tot, "k-", lw=2.0, label=rf"Total $E = T + V$ ($\Delta E/E_0 = {rel_drift:.1e}$)")
+    axes[1].set_xlabel(r"Time $t$ [s]", fontsize=11)
+    axes[1].set_ylabel("Energy", fontsize=11)
+    axes[1].set_title("Energy Exchange & Conservation (C Velocity Verlet)", fontsize=12)
+    axes[1].grid(True, alpha=0.3)
+    axes[1].legend(loc="center right", fontsize=8.5)
+
+    # Panel 3: Phonon / Normal Mode Eigenfrequencies
+    mode_indices = np.arange(n_particles)
+    q_analytical = np.linspace(0, np.pi, 200)
+    omega_theory = 2.0 * np.sqrt(k_bonds[0] / masses[0]) * np.sin(q_analytical / 2.0)
+    axes[2].plot(
+        q_analytical,
+        omega_theory,
+        "k--",
+        lw=1.8,
+        label=r"Analytical $\omega(q) = 2\sqrt{k/m}\sin(q/2)$",
+    )
+    # Map sorted eigenfrequencies to wavevectors q_n
+    q_discrete = np.sort(2.0 * np.pi * np.minimum(mode_indices, n_particles - mode_indices) / n_particles)
+    axes[2].scatter(q_discrete, omega_num, color="crimson", s=55, zorder=5, label="Numerical modes (scipy.linalg.eigh)")
+    axes[2].set_xlabel(r"Wavevector $q_n = 2\pi n / N$ [rad]", fontsize=11)
+    axes[2].set_ylabel(r"Normal Mode Frequency $\omega_n$ [rad/s]", fontsize=11)
+    axes[2].set_title("Ring Normal Modes & Dispersion Relation", fontsize=12)
+    axes[2].grid(True, alpha=0.3)
+    axes[2].legend(loc="lower right", fontsize=8.5)
+
+    save_path = "coupled_particles_ring.png"
+    fig.savefig(save_path, dpi=160)
+    print(f"[Coupled Ring] Saved summary plot to {save_path}")
+
+    if "--no-show" not in sys.argv:
+        anim_obj = Animation2D(
+            c_pos_arr=pos0,
+            c_vel_arr=vel0,
+            step_fn=lib.step_verlet_2d,
+            mass_arr=masses,
+            k_arr=k_bonds,
+            l0_arr=l0_bonds,
+            k_rad=k_rad,
+            R0=R0,
+            dt=dt,
+            substeps=4,
+            n_particles=n_particles,
+        )
+        anim_obj.create_canvas()
+        anim_obj.run_animation(frames=200, interval=25)
 
 
 if __name__ == "__main__":
