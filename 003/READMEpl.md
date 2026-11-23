@@ -48,7 +48,7 @@ Dwie masy $m$ oraz $M$ są połączone nierozciągliwą nicią o długości $\el
 $$L(r, \theta, \dot{r}, \dot{\theta}) = \frac{1}{2}(M + m)\dot{r}^2 + \frac{1}{2}mr^2\dot{\theta}^2 + mgr\cos\theta - Mgr.$$
 Równania Eulera–Lagrange'a mają postać:
 $$(M + m)\ddot{r} = mr\dot{\theta}^2 + mg\cos\theta - Mg, \qquad \frac{d}{dt}\left(mr^2\dot{\theta}\right) = -mgr\sin\theta.$$
-Jak podkreślono na **Wykładzie 004, Slajd 12**, układ ten jest w ogólności chaotyczny, z wyjątkiem szczególnego stosunku mas $M/m = 3$ (Tufillaro 1986), dla którego pojawia się dodatkowa całka ruchu, a orbity są regularne.
+Jak podkreślono na **Wykładzie 004, Slajd 12**, układ ten jest w ogólności chaotyczny, z wyjątkiem szczególnego stosunku mas $M/m = 3$ (Tufillaro, 1986), dla którego pojawia się dodatkowa całka ruchu, a orbity są regularne.
 
 ### B. Wiele oddziałujących cząstek: Pierścień $N$ sprzężonych oscylatorów 2D
 
