@@ -49,6 +49,32 @@ def derive_ising_from_physical_cases() -> None:
     print("  Reduced Ising form (s_i^2=1) =", H_pair_ising)
     print("  => Effective Ising coupling J = J_ex + 2*K_dip, Zeeman field h = mu_B * B_z")
 
+    # --- Case B: Lattice Gas / Binary Alloy Isomorphism ---
+    # Consider a single bond <i, j> on a lattice of coordination number z.
+    # Each bond contributes: -eps * n_i * n_j - (mu_chem / z) * (n_i + n_j)
+    eps, mu_chem, z = sp.symbols("epsilon mu_chem z", positive=True, real=True)
+    n1, n2 = sp.symbols("n_1 n_2", real=True)
+
+    H_bond_lg = -eps * n1 * n2 - (mu_chem / z) * (n1 + n2)
+    # Substitute n_i = (1 + s_i) / 2 where s_i in {-1, +1}
+    H_bond_spin = sp.expand(H_bond_lg.subs({n1: (1 + s1) / 2, n2: (1 + s2) / 2}))
+
+    # Collect coefficients of (s1 * s2) and linear term s1 (setting s2=0 to exclude s1*s2)
+    coeff_s1s2 = H_bond_spin.coeff(s1 * s2)
+    coeff_s1 = H_bond_spin.coeff(s1)
+    const_bond = H_bond_spin.subs({s1: 0, s2: 0})
+
+    J_eff = -coeff_s1s2
+    h_eff = sp.simplify(-z * coeff_s1 / 2)
+
+    print("\n[Case B] Lattice Gas (n_i in {0, 1}) to Ising (s_i in {-1, +1}) Mapping:")
+    print("  Lattice-gas bond Hamiltonian H_bond(n_1, n_2) =", H_bond_lg)
+    print("  After substituting n_i = (1 + s_i)/2          =", H_bond_spin)
+    print(f"  => Effective Ising exchange J = {J_eff}")
+    print(f"  => Effective magnetic field h = {h_eff}  (Liquid-gas coexistence at h = 0 => mu_chem = -z*epsilon/2)")
+    print(f"  => Constant energy shift per bond = {const_bond}")
+
+
 
 if __name__ == "__main__":
     derive_ising_from_physical_cases()
