@@ -1,5 +1,9 @@
 # Laboratory Class 003 — Physical Problems I: Constrained Single-Particle Motion & Many Interacting Particles
 
+Wersja po polsku dostępna w pliku [`READMEpl.md`](./READMEpl.md).
+
+---
+
 ## 1. Goals & Syllabus Alignment
 
 This meeting applies the symbolic (`SymPy`), numerical (`SciPy`), compiled-C (`gcc` + `ctypes`), and visualization (`Matplotlib`) tools from Meetings 001–002 to the first two physical problem domains listed in the course syllabus:
