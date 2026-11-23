@@ -61,11 +61,12 @@ def derive_ising_from_physical_cases() -> None:
 
     # Collect coefficients of (s1 * s2) and linear term s1 (setting s2=0 to exclude s1*s2)
     coeff_s1s2 = H_bond_spin.coeff(s1 * s2)
-    coeff_s1 = H_bond_spin.coeff(s1)
+    coeff_s1 = H_bond_spin.subs(s2, 0).coeff(s1)
     const_bond = H_bond_spin.subs({s1: 0, s2: 0})
 
     J_eff = -coeff_s1s2
-    h_eff = sp.simplify(-z * coeff_s1 / 2)
+    # Each site belongs to z bonds, so total linear coefficient per site is z * coeff_s1 = -h_eff
+    h_eff = sp.simplify(-z * coeff_s1)
 
     print("\n[Case B] Lattice Gas (n_i in {0, 1}) to Ising (s_i in {-1, +1}) Mapping:")
     print("  Lattice-gas bond Hamiltonian H_bond(n_1, n_2) =", H_bond_lg)
