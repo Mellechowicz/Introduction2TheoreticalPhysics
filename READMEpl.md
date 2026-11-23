@@ -52,6 +52,7 @@ Zamiast rozpoczynać zajęcia od niskopoziomowego zarządzania pamięcią w jęz
 | :---: | :--- | :--- | :--- | :--- |
 | **001** | [`001/`](./001/READMEpl.md) | **Obliczenia symboliczne i wizualizacja przestrzeni fazowej (`SymPy` + `Matplotlib`)** | Wykłady 001–003 (Równania Eulera–Lagrange'a, wahadło matematyczne, koralik na obracającej się obręczy, transformacja Legendre'a, portrety fazowe) | Analityczne/symboliczne wyprowadzanie równań ruchu, potencjały efektywne, analiza bifurkacji i portrety fazowe |
 | **002** | [`002/`](./002/READMEpl.md) | **Całkowanie numeryczne (`SciPy`) oraz kompilacja i użycie bibliotek C w Pythonie (`gcc` + `ctypes`)** | Wykłady 001, 003, 004 (Wahadło podwójne, równania Hamiltona, zachowanie energii, chaos i przekroje Poincarégo) | Łączenie `SymPy` (`ccode` / `LagrangesMethod`) z `scipy.integrate.solve_ivp` oraz kompilacją bibliotek współdzielonych C (`libsolver.so`) |
+| **003** | [`003/`](./003/READMEpl.md) | **Problemy fizyczne I: Ruch pojedynczej cząstki z więzami oraz układy wielu oddziałujących cząstek** | Wykłady 002–004 (Mnożniki Lagrange'a, cząstka zsuwająca się ze sfery, wahadłowa maszyna Atwooda, układy sprzężone) | *(1)* Rozwiązywanie równania ruchu pojedynczej cząstki z nałożonymi więzami przestrzennymi; *(3)* Rozwiązywanie równań ruchu wielu oddziałujących cząstek ($N$ sprzężonych oscylatorów 2D) |
 
 ---
 
@@ -69,6 +70,13 @@ Zamiast rozpoczynać zajęcia od niskopoziomowego zarządzania pamięcią w jęz
 * **Przykłady fizyczne z wykładów:**
   1. *Oscylator harmoniczny i anharmoniczny*: Porównanie stabilności jawnej metody Eulera, symplektycznej metody Velocity Verlet, metody Rungego–Kutty 4. rzędu (RK4) w C oraz adaptacyjnego `solve_ivp`.
   2. *Płaskie wahadło podwójne i przekroje Poincarégo* (Wykład 001 Przykład 3 i Wykład 003 Slajd 16): Automatyczny potok od lagranżjanu do biblioteki C dla silnie sprzężonego układu $\mathbf{M}(\mathbf{q})\ddot{\mathbf{q}} = \mathbf{F}(\mathbf{q}, \dot{\mathbf{q}})$, pomiar przyspieszenia (`SciPy` vs. skompilowane RK4 w C), weryfikacja zachowania energii oraz wyznaczenie przekroju Poincarégo $(\theta_2, p_2)$ dla $\theta_1 = 0, \dot{\theta}_1 > 0$ w reżimie regularnym i chaotycznym.
+
+### Spotkanie 3: [`003/READMEpl.md`](./003/READMEpl.md) — Pojedyncza cząstka z więzami i wiele oddziałujących cząstek
+* **Cele:** Zastosowanie warsztatu `SymPy` + `SciPy` + skompilowane `C` + `Matplotlib` do dwóch kluczowych zagadnień mechaniki klasycznej z sylabusa: (A) ruchu cząstki poddanej nietrywialnym więzom przestrzennym (w tym więzom jednostronnym z oderwaniem), oraz (B) dynamiki wielu oddziałujących cząstek ($N$ sprzężonych oscylatorów na płaszczyźnie).
+* **Zagadnienia fizyczne:**
+  1. *Cząstka zsuwająca się ze sfery* (Wykład 002 Slajd 18 i Wykład 003 Slajd 5–6): Wykorzystanie mnożnika Lagrange'a $\lambda(\theta, \dot{\theta}) = mg\cos\theta - mR\dot{\theta}^2$ wraz z detekcją zdarzeń w `solve_ivp` do wyznaczenia dokładnego kąta oderwania $\cos\theta^* = 2/3$ ($\theta^* \approx 48.19^\circ$) i przejścia do rzutu ukośnego.
+  2. *Wahadłowa maszyna Atwooda (Swinging Atwood Machine)* (Wykład 004 Slajd 12): Badanie układu o 2 stopniach swobody we współrzędnych biegunowych $(r, \theta)$, porównanie przypadku całkowalnego $M/m = 3$ z trajektoriami chaotycznymi.
+  3. *Pierścień $N$ sprzężonych oscylatorów 2D*: Symulacja $N$ mas połączonych sprężynami o długości swobodnej $l_0$ i sztywnościach $k_i$ przy użyciu skompilowanej biblioteki C (`particles_solver.c`) i animacji w `Matplotlib` (`animation.py`), połączona z analizą modów normalnych za pomocą `scipy.linalg.eigh`.
 
 ---
 

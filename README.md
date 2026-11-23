@@ -52,6 +52,7 @@ Instead of starting directly with low-level C memory management and manual point
 | :---: | :--- | :--- | :--- | :--- |
 | **001** | [`001/`](./001/README.md) | **Symbolic Theoretical Physics & Phase-Space Visualization (`SymPy` + `Matplotlib`)** | Lectures 001–003 (Euler–Lagrange eqs., simple pendulum, bead on a rotating hoop, Legendre transform, phase portraits) | Analytical/symbolic derivation of EOMs, effective potentials, bifurcation analysis, and phase portraits |
 | **002** | [`002/`](./002/README.md) | **Numerical Integration (`SciPy`) & Accelerating Calculations with Compiled C Libraries (`gcc` + `ctypes`)** | Lectures 001, 003, 004 (Double pendulum, Hamilton's eqs., energy conservation, chaos & Poincaré sections) | Bridging `SymPy` (`ccode` / `LagrangesMethod`) with `scipy.integrate.solve_ivp` and compiled C shared libraries (`libsolver.so`) |
+| **003** | [`003/`](./003/README.md) | **Physical Problems I: Constrained Single-Particle Motion & Many Interacting Particles** | Lectures 002–004 (Lagrange multipliers, particle sliding off a sphere, Swinging Atwood Machine, coupled systems) | *(1)* Solving EOM of a single particle with imposed spatial constraints; *(3)* Solving EOMs of many interacting particles ($N$ coupled 2D oscillators) |
 
 ---
 
@@ -69,6 +70,13 @@ Instead of starting directly with low-level C memory management and manual point
 * **Physics Examples from Lectures:**
   1. *Harmonic & Anharmonic Oscillator*: Stability comparison of explicit Euler, symplectic Velocity Verlet, 4th-order Runge–Kutta (RK4) in C, and adaptive `solve_ivp`.
   2. *Plane Double Pendulum & Poincaré Sections* (Lecture 001 Ex. 3 & Lecture 003 Slide 16): Automated symbolic-to-C pipeline for the strongly coupled $2\times 2$ mass matrix $\mathbf{M}(\mathbf{q})\ddot{\mathbf{q}} = \mathbf{F}(\mathbf{q}, \dot{\mathbf{q}})$, wall-clock benchmark (`SciPy` vs. compiled C RK4), energy conservation verification, and generating a Poincaré section $(\theta_2, p_2)$ at $\theta_1 = 0, \dot{\theta}_1 > 0$ contrasting quasi-periodic and chaotic regimes.
+
+### Meeting 3: [`003/README.md`](./003/README.md) — Constrained Single Particle & Many Interacting Particles
+* **Goals:** Apply the `SymPy` + `SciPy` + compiled `C` + `Matplotlib` toolkit to two core classical mechanics problem classes from the syllabus: (A) single particles subject to non-trivial spatial constraints and detachment conditions, and (B) many-body systems of $N$ coupled oscillators in 2D.
+* **Physics Problems:**
+  1. *Particle Sliding off a Sphere* (Lecture 002 Slide 18 & Lecture 003 Slide 5–6): Combining Lagrange multipliers $\lambda(\theta, \dot{\theta}) = mg\cos\theta - mR\dot{\theta}^2$ with `solve_ivp` root-finding events to detect the exact detachment angle $\cos\theta^* = 2/3$ ($\theta^* \approx 48.19^\circ$) and transition smoothly to free flight.
+  2. *Swinging Atwood Machine* (Lecture 004 Slide 12): Exploring the 2-DOF system in polar coordinates $(r, \theta)$, contrasting the integrable mass ratio $M/m = 3$ with chaotic orbits.
+  3. *Ring of $N$ Coupled 2D Oscillators*: Simulating $N$ masses connected by springs of equilibrium length $l_0$ and stiffness $k_i$ using a compiled C library (`particles_solver.c`) and `Matplotlib` animation (`animation.py`), plus normal-mode eigenfrequency analysis with `scipy.linalg.eigh`.
 
 ---
 
