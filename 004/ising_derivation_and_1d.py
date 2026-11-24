@@ -76,6 +76,44 @@ def derive_ising_from_physical_cases() -> None:
     print(f"  => Constant energy shift per bond = {const_bond}")
 
 
+def solve_1d_ising_transfer_matrix() -> None:
+    """
+    Symbolically solves the 1D Ising model with periodic boundary conditions
+    (s_{N+1} = s_1) using the 2x2 Transfer Matrix method in SymPy.
+    """
+    print("\n=== 2. Exact Solution of the 1D Ising Model via Transfer Matrix (SymPy) ===")
+    beta, J, h = sp.symbols("beta J h", real=True)
+
+    # 2x2 Transfer matrix T_{s, s'} = exp(beta * J * s * s' + beta * h * (s + s') / 2)
+    T_mat = sp.Matrix(
+        [
+            [sp.exp(beta * (J + h)), sp.exp(-beta * J)],
+            [sp.exp(-beta * J), sp.exp(beta * (J - h))],
+        ]
+    )
+
+    print("\n[A] 2x2 Transfer Matrix T:")
+    sp.pprint(T_mat)
+
+    # Characteristic eigenvalues of T
+    tr_T = sp.simplify(T_mat.trace())
+    det_T = sp.simplify(T_mat.det())
+    disc = sp.simplify((tr_T / 2) ** 2 - det_T)
+
+    # Express neatly in terms of cosh(beta*h) and sinh(beta*h)
+    lam_plus = sp.exp(beta * J) * sp.cosh(beta * h) + sp.sqrt(
+        sp.exp(2 * beta * J) * sp.sinh(beta * h) ** 2 + sp.exp(-2 * beta * J)
+    )
+    lam_minus = sp.exp(beta * J) * sp.cosh(beta * h) - sp.sqrt(
+        sp.exp(2 * beta * J) * sp.sinh(beta * h) ** 2 + sp.exp(-2 * beta * J)
+    )
+
+    print("\n[B] Transfer Matrix Eigenvalues (lambda_+ > lambda_-):")
+    print("  lambda_+ =", lam_plus)
+    print("  lambda_- =", lam_minus)
+
 
 if __name__ == "__main__":
+    sp.init_printing(use_unicode=True)
     derive_ising_from_physical_cases()
+    solve_1d_ising_transfer_matrix()
