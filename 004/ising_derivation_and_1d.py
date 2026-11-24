@@ -210,7 +210,7 @@ def plot_1d_ising_results(sym_res: dict, save_path: str = "ising_1d_transfer_mat
     print(f"\n[Verification] Max difference between 2^{N_ring} brute-force sum and Transfer Matrix Tr(T^{N_ring}): {max_enum_diff:.3e}")
 
     # Plot 3-panel summary
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.6), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.8), constrained_layout=True)
 
     # Panel 1: Energy u(T) and Specific Heat c_V(T) at h = 0
     axes[0].plot(T_grid, u_inf_fn(beta_grid, J_val), color="#1f77b4", lw=2.3, label=r"Internal energy $u(T)/J = -\tanh(J/k_BT)$")
@@ -240,7 +240,19 @@ def plot_1d_ising_results(sym_res: dict, save_path: str = "ising_1d_transfer_mat
     axes[1].grid(True, alpha=0.3)
     axes[1].legend(loc="upper right", fontsize=8.5)
 
-    fig.savefig(save_path, dpi=150)
+    # Panel 3: Correlation Length xi(T) = 1 / ln(lambda_+ / lambda_-)
+    for h_val, col in [(0.0, "crimson"), (0.15, "#1f77b4"), (0.5, "#2ca02c")]:
+        ratio = lam_p_fn(beta_grid, J_val, h_val) / lam_m_fn(beta_grid, J_val, h_val)
+        xi_curve = 1.0 / np.log(ratio)
+        axes[2].semilogy(T_grid, xi_curve, color=col, lw=2.2, label=rf"$\xi(T)$ at $h/J = {h_val:.2f}$")
+    axes[2].set_xlabel(r"Dimensionless Temperature $k_B T / J$", fontsize=11)
+    axes[2].set_ylabel(r"Correlation Length $\xi(T)$ [lattice spacings]", fontsize=11)
+    axes[2].set_title(r"1D Spin Correlation Length ($\xi \to \infty$ only as $T \to 0$)", fontsize=11.5)
+    axes[2].grid(True, which="both", alpha=0.3)
+    axes[2].legend(loc="upper right", fontsize=9)
+
+    fig.savefig(save_path, dpi=160)
+    print(f"[1D Ising] Saved figure to {save_path}")
 
 
 if __name__ == "__main__":
@@ -248,3 +260,5 @@ if __name__ == "__main__":
     derive_ising_from_physical_cases()
     sym_results = solve_1d_ising_transfer_matrix()
     plot_1d_ising_results(sym_results)
+    if "--no-show" not in sys.argv:
+        plt.show()
