@@ -17,8 +17,10 @@ Demonstrates:
 """
 
 import itertools
+import sys
 import numpy as np
 import sympy as sp
+import matplotlib.pyplot as plt
 
 
 def derive_ising_from_physical_cases() -> None:
@@ -177,10 +179,72 @@ def exact_enumeration_1d_ring(N: int, J_val: float, h_val: float, T_grid: np.nda
     return np.array(u_list), np.array(m_list)
 
 
+def plot_1d_ising_results(sym_res: dict, save_path: str = "ising_1d_transfer_matrix.png") -> None:
+    beta, J, h = sym_res["beta"], sym_res["J"], sym_res["h"]
+
+    # Convert symbolic SymPy formulas to fast NumPy functions via lambdify
+    lam_p_fn = sp.lambdify((beta, J, h), sym_res["lam_plus"], modules="numpy")
+    lam_m_fn = sp.lambdify((beta, J, h), sym_res["lam_minus"], modules="numpy")
+    m_inf_fn = sp.lambdify((beta, J, h), sym_res["m_exact"], modules="numpy")
+    u_inf_fn = sp.lambdify((beta, J), sym_res["u_h0"], modules="numpy")
+    cv_inf_fn = sp.lambdify((beta, J), sym_res["cv_h0"], modules="numpy")
+
+    J_val = 1.0
+    T_grid = np.linspace(0.25, 4.0, 200)
+    beta_grid = 1.0 / T_grid
+
+    # Verify finite-N transfer matrix Z_N = lambda_+^N + lambda_-^N against brute-force enumeration (N = 10)
+    N_ring = 10
+    h_test = 0.35
+    T_pts = np.linspace(0.4, 3.8, 18)
+    u_enum, m_enum = exact_enumeration_1d_ring(N_ring, J_val, h_test, T_pts)
+
+    # Transfer matrix finite-N magnetization via central difference of (1/N)*T*ln(lambda_+^N + lambda_-^N)
+    dh = 1e-6
+    b_pts = 1.0 / T_pts
+    Z_plus = lam_p_fn(b_pts, J_val, h_test + dh) ** N_ring + lam_m_fn(b_pts, J_val, h_test + dh) ** N_ring
+    Z_minus = lam_p_fn(b_pts, J_val, h_test - dh) ** N_ring + lam_m_fn(b_pts, J_val, h_test - dh) ** N_ring
+    m_tm_finite = (np.log(Z_plus) - np.log(Z_minus)) / (2.0 * dh * N_ring * b_pts)
+
+    max_enum_diff = np.max(np.abs(m_enum - m_tm_finite))
+    print(f"\n[Verification] Max difference between 2^{N_ring} brute-force sum and Transfer Matrix Tr(T^{N_ring}): {max_enum_diff:.3e}")
+
+    # Plot 3-panel summary
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.6), constrained_layout=True)
+
+    # Panel 1: Energy u(T) and Specific Heat c_V(T) at h = 0
+    axes[0].plot(T_grid, u_inf_fn(beta_grid, J_val), color="#1f77b4", lw=2.3, label=r"Internal energy $u(T)/J = -\tanh(J/k_BT)$")
+    axes[0].plot(T_grid, cv_inf_fn(beta_grid, J_val), color="crimson", lw=2.3, label=r"Specific heat $c_V(T)/k_B$ (Schottky peak)")
+    axes[0].set_xlabel(r"Dimensionless Temperature $k_B T / J$", fontsize=11)
+    axes[0].set_ylabel("Energy & Heat Capacity per Spin", fontsize=11)
+    axes[0].set_title("1D Ising Model ($h = 0$): Energy & Specific Heat", fontsize=11.5)
+    axes[0].grid(True, alpha=0.3)
+    axes[0].legend(loc="center right", fontsize=9)
+
+    # Panel 2: Magnetization Isotherms m(T, h) & Finite-N Brute-Force Verification
+    for h_val, col in [(0.0, "black"), (0.1, "#1f77b4"), (0.35, "#2ca02c"), (0.8, "#ff7f0e")]:
+        m_curve = m_inf_fn(beta_grid, J_val, h_val)
+        axes[1].plot(T_grid, m_curve, color=col, lw=2.0, label=rf"$N\to\infty$, $h/J = {h_val:.2f}$")
+    axes[1].scatter(
+        T_pts,
+        m_enum,
+        color="#2ca02c",
+        edgecolors="black",
+        s=45,
+        zorder=5,
+        label=rf"Exact $2^{{{N_ring}}}$ sum ($N={N_ring}, h={h_test}$)",
+    )
+    axes[1].set_xlabel(r"Dimensionless Temperature $k_B T / J$", fontsize=11)
+    axes[1].set_ylabel(r"Magnetization per Spin $m(T, h)$", fontsize=11)
+    axes[1].set_title("1D Ising Magnetization & Transfer Matrix Verification", fontsize=11.5)
+    axes[1].grid(True, alpha=0.3)
+    axes[1].legend(loc="upper right", fontsize=8.5)
+
+    fig.savefig(save_path, dpi=150)
+
 
 if __name__ == "__main__":
     sp.init_printing(use_unicode=True)
     derive_ising_from_physical_cases()
-    solve_1d_ising_transfer_matrix()
-    u_test, m_test = exact_enumeration_1d_ring(8, 1.0, 0.2, np.array([1.0, 2.0]))
-    print("Brute-force N=8 check m(T):", m_test)
+    sym_results = solve_1d_ising_transfer_matrix()
+    plot_1d_ising_results(sym_results)
