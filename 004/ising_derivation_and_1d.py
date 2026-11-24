@@ -76,7 +76,7 @@ def derive_ising_from_physical_cases() -> None:
     print(f"  => Constant energy shift per bond = {const_bond}")
 
 
-def solve_1d_ising_transfer_matrix() -> None:
+def solve_1d_ising_transfer_matrix() -> dict:
     """
     Symbolically solves the 1D Ising model with periodic boundary conditions
     (s_{N+1} = s_1) using the 2x2 Transfer Matrix method in SymPy.
@@ -111,6 +111,43 @@ def solve_1d_ising_transfer_matrix() -> None:
     print("\n[B] Transfer Matrix Eigenvalues (lambda_+ > lambda_-):")
     print("  lambda_+ =", lam_plus)
     print("  lambda_- =", lam_minus)
+
+    # Thermodynamic limit (N -> infinity): free energy per spin f = -(1/beta) * ln(lambda_+)
+    f_inf = -sp.log(lam_plus) / beta
+
+    # Exact magnetization per spin m(T, h) = -df/dh = (1/beta) * d(ln lambda_+)/dh
+    m_exact = sp.simplify(-sp.diff(f_inf, h))
+
+    # Zero-field (h = 0) thermodynamic functions
+    lam_p_h0 = sp.simplify(lam_plus.subs(h, 0))  # 2 * cosh(beta * J)
+    lam_m_h0 = sp.simplify(lam_minus.subs(h, 0))  # 2 * sinh(beta * J)
+
+    # Internal energy per spin at h = 0: u = -d(ln lambda_+)/d(beta)
+    u_h0 = sp.simplify(-sp.diff(sp.log(2 * sp.cosh(beta * J)), beta))
+    # Heat capacity per spin at h = 0: c_V / k_B = -beta^2 * du/d(beta)
+    cv_h0 = sp.simplify(-beta**2 * sp.diff(u_h0, beta))
+    # Zero-field magnetic susceptibility chi = dm/dh |_{h=0}
+    chi_h0 = sp.simplify(sp.diff(m_exact, h).subs(h, 0))
+
+    print("\n[C] Exact 1D Thermodynamic Observables (N -> infinity):")
+    print("  Magnetization m(beta, h)       =", m_exact)
+    print("  Zero-field magnetization m(h=0)=", m_exact.subs(h, 0), " (NO spontaneous magnetization for any T > 0!)")
+    print("  Internal energy u(beta, h=0)   =", u_h0)
+    print("  Specific heat c_V/k_B (h=0)    =", cv_h0)
+    print("  Susceptibility chi(beta, h=0)  =", chi_h0, "= beta * exp(2 * beta * J)")
+
+    return {
+        "beta": beta,
+        "J": J,
+        "h": h,
+        "lam_plus": lam_plus,
+        "lam_minus": lam_minus,
+        "m_exact": m_exact,
+        "u_h0": u_h0,
+        "cv_h0": cv_h0,
+        "chi_h0": chi_h0,
+    }
+
 
 
 if __name__ == "__main__":
