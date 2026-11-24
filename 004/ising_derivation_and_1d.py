@@ -16,6 +16,8 @@ Demonstrates:
    brute-force summation over all 2^N spin microstates, visualized in `Matplotlib`.
 """
 
+import itertools
+import numpy as np
 import sympy as sp
 
 
@@ -149,8 +151,36 @@ def solve_1d_ising_transfer_matrix() -> dict:
     }
 
 
+def exact_enumeration_1d_ring(N: int, J_val: float, h_val: float, T_grid: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Computes exact partition function Z_N, internal energy per spin u_N(T),
+    and magnetization per spin m_N(T, h) by brute-force summation over all
+    2^N spin configurations of a 1D ring of length N.
+    """
+    all_states = np.array(list(itertools.product([-1, 1], repeat=N)), dtype=np.float64)
+    # Periodic boundary condition: s_i * s_{(i+1)%N}
+    bond_sums = np.sum(all_states * np.roll(all_states, -1, axis=1), axis=1)
+    mag_sums = np.sum(all_states, axis=1)
+
+    energies = -J_val * bond_sums - h_val * mag_sums
+    E_min = np.min(energies)
+
+    u_list = []
+    m_list = []
+    for T in T_grid:
+        beta_val = 1.0 / T
+        weights = np.exp(-beta_val * (energies - E_min))
+        Z = np.sum(weights)
+        u_list.append(np.sum(energies * weights) / (N * Z))
+        m_list.append(np.sum(mag_sums * weights) / (N * Z))
+
+    return np.array(u_list), np.array(m_list)
+
+
 
 if __name__ == "__main__":
     sp.init_printing(use_unicode=True)
     derive_ising_from_physical_cases()
     solve_1d_ising_transfer_matrix()
+    u_test, m_test = exact_enumeration_1d_ring(8, 1.0, 0.2, np.array([1.0, 2.0]))
+    print("Brute-force N=8 check m(T):", m_test)
