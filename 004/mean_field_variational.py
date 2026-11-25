@@ -16,9 +16,11 @@ to the Statistical Mechanics of Phase Transitions in the Ising Model:
    and magnetic hysteresis loop m(h) in `Matplotlib`.
 """
 
+import sys
 import numpy as np
 import sympy as sp
 from scipy.optimize import brentq
+import matplotlib.pyplot as plt
 
 
 def derive_mean_field_and_landau_sympy() -> dict:
@@ -90,7 +92,76 @@ def solve_spontaneous_magnetization_scipy(T_grid: np.ndarray, Tc_val: float = 4.
     return m_sol
 
 
+def plot_mean_field_analysis(sym_res: dict, save_path: str = "ising_mean_field_variational.png") -> None:
+    m, T, J, z, h = sym_res["m"], sym_res["T"], sym_res["J"], sym_res["z"], sym_res["h"]
+    f_fn = sp.lambdify((m, T, J, z, h), sym_res["f_mf"], modules="numpy")
+
+    # 2D square lattice: coordination number z = 4, J = 1 => T_c^MF = 4.0
+    z_val, J_val = 4.0, 1.0
+    Tc_mf = z_val * J_val
+    Tc_onsager = 2.0 / np.log(1.0 + np.sqrt(2.0))  # Exact 2D Onsager T_c ~ 2.2692
+
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.6), constrained_layout=True)
+
+    # Panel 1: Variational Free Energy Landscape f_MF(m) - f_MF(0)
+    m_grid = np.linspace(-0.995, 0.995, 500)
+    for T_ratio, col in [(1.25, "#1f77b4"), (1.0, "#ff7f0e"), (0.65, "#2ca02c")]:
+        T_val = T_ratio * Tc_mf
+        f_vals = f_fn(m_grid, T_val, J_val, z_val, 0.0) - f_fn(0.0, T_val, J_val, z_val, 0.0)
+        axes[0].plot(
+            m_grid,
+            f_vals,
+            color=col,
+            lw=2.3,
+            label=rf"$T / T_c^{{\mathrm{{MF}}}} = {T_ratio:.2f}$ ($k_BT/J = {T_val:.1f}$)",
+        )
+        if T_ratio < 1.0:
+            m_eq = solve_spontaneous_magnetization_scipy(np.array([T_val]), Tc_mf)[0]
+            f_eq = f_fn(m_eq, T_val, J_val, z_val, 0.0) - f_fn(0.0, T_val, J_val, z_val, 0.0)
+            axes[0].scatter([-m_eq, m_eq], [f_eq, f_eq], color=col, s=70, zorder=5)
+            axes[0].scatter([0.0], [0.0], facecolors="white", edgecolors=col, s=70, lw=2, zorder=5)
+        else:
+            axes[0].scatter([0.0], [0.0], color=col, s=70, zorder=5)
+
+    axes[0].set_xlabel(r"Order Parameter (Magnetization) $m$", fontsize=11)
+    axes[0].set_ylabel(r"Free Energy Difference $\Delta f_{\mathrm{MF}}(m) / J$", fontsize=11)
+    axes[0].set_title(r"Variational Free Energy Landscape ($\delta F = 0$)", fontsize=11.5)
+    axes[0].grid(True, alpha=0.3)
+    axes[0].legend(loc="upper center", fontsize=9)
+
+    # Panel 2: Spontaneous Magnetization m(T) — Mean-Field vs Landau vs Exact 2D Onsager
+    T_curve = np.linspace(0.15, 4.8, 300)
+    m_mf = solve_spontaneous_magnetization_scipy(T_curve, Tc_mf)
+
+    # Landau expansion near Tc_mf: m ~ sqrt(3 * (Tc - T) / T)
+    T_sub = T_curve[T_curve <= Tc_mf]
+    m_landau = np.minimum(1.0, np.sqrt(3.0 * (Tc_mf - T_sub) / Tc_mf))
+
+    # Onsager's exact 2D spontaneous magnetization (to be explored in Lab 005!)
+    T_ons = T_curve[T_curve < Tc_onsager]
+    m_ons = (1.0 - np.sinh(2.0 * J_val / T_ons) ** (-4)) ** (1.0 / 8.0)
+
+    axes[1].plot(T_curve, m_mf, color="#1f77b4", lw=2.5, label=r"Mean-Field $m = \tanh(4Jm/k_BT)$ ($T_c^{\mathrm{MF}}=4$)")
+    axes[1].plot(T_curve, -m_mf, color="#1f77b4", lw=2.5)
+    axes[1].plot(T_sub, m_landau, color="#ff7f0e", lw=1.8, ls="--", label=r"Landau $\pm\sqrt{3(1 - T/T_c^{\mathrm{MF}})}$ ($\beta=1/2$)")
+    axes[1].plot(
+        np.concatenate([T_ons, T_curve[T_curve >= Tc_onsager]]),
+        np.concatenate([m_ons, np.zeros_like(T_curve[T_curve >= Tc_onsager])]),
+        color="crimson",
+        lw=2.2,
+        ls="-.",
+        label=rf"Exact 2D Onsager ($T_c \approx {Tc_onsager:.2f}, \beta=1/8$)",
+    )
+    axes[1].set_xlabel(r"Dimensionless Temperature $k_B T / J$", fontsize=11)
+    axes[1].set_ylabel(r"Spontaneous Magnetization $m(T)$", fontsize=11)
+    axes[1].set_title("2D Square Lattice: Mean-Field vs. Exact Onsager", fontsize=11.5)
+    axes[1].grid(True, alpha=0.3)
+    axes[1].legend(loc="lower left", fontsize=8.5)
+
+    fig.savefig(save_path, dpi=150)
+
 
 if __name__ == "__main__":
-    derive_mean_field_and_landau_sympy()
-    print(solve_spontaneous_magnetization_scipy(np.array([2.0, 3.0, 4.5])))
+    sp.init_printing(use_unicode=True)
+    sym_res = derive_mean_field_and_landau_sympy()
+    plot_mean_field_analysis(sym_res)
