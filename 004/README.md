@@ -76,3 +76,23 @@ $$f_{\text{MF}}(m) = -k_B T\ln 2 + \frac{1}{2}k_B\left(T - T_c^{\text{MF}}\right
 For $T < T_c^{\text{MF}}$, the paramagnetic root $m = 0$ becomes an unstable local maximum and splits via a **supercritical pitchfork bifurcation** (identical to the rotating hoop in Meeting 001!) into two symmetric ferromagnetic minima $m_0(T) \approx \pm\sqrt{3(1 - T/T_c^{\text{MF}})} \sim (T_c^{\text{MF}} - T)^\beta$ with critical exponent $\beta_{\text{MF}} = \frac{1}{2}$.
 
 ---
+
+## 4. Tasks for Students
+
+### Task 1: Ferromagnetic ($J > 0$) vs. Antiferromagnetic ($J < 0$) 1D Ising Chain
+1. Using the symbolic transfer matrix results in [`ising_derivation_and_1d.py`](./ising_derivation_and_1d.py), plot and compare the zero-field magnetic susceptibility $\chi(T, h=0) = \frac{\partial m}{\partial h}\big|_{h=0} = \frac{1}{k_B T}e^{2J/(k_B T)}$ and magnetization curves $m(h)$ at low temperature ($k_B T / |J| = 0.3$) for a **ferromagnet ($J = +1$)** and an **antiferromagnet ($J = -1$)**.
+2. Explain physically why $\chi(T) \to \infty$ as $T \to 0$ for $J > 0$, whereas $\chi(T) \to 0$ as $T \to 0$ for $J < 0$ (antiferromagnetic spin locking into alternating $\uparrow\downarrow\uparrow\downarrow$ singlet pairs!).
+
+### Task 2: Exact $4\times 4$ Transfer Matrix for a 2-Leg Ising Spin Ladder
+1. Consider a **2-leg Ising ladder** of length $N$ (two coupled parallel 1D chains of spins $\sigma_i = (s_{i,1}, s_{i,2}) \in \{(+1,+1), (+1,-1), (-1,+1), (-1,-1)\}$).
+2. Construct the $4\times 4$ transfer matrix $\mathbf{T}_{\sigma, \sigma'}$ in Python/`SciPy`, compute its four eigenvalues $\lambda_1 > \lambda_2 \ge |\lambda_3| \ge |\lambda_4|$ across temperature $T \in [0.3, 4.0]\,J/k_B$ using `scipy.linalg.eigh`, and plot the correlation length $\xi_{\text{ladder}}(T) = \frac{1}{\ln(\lambda_1 / \lambda_2)}$ and specific heat $c_V(T)$ alongside the single 1D chain!
+
+### Task 3: Curie–Weiss Susceptibility ($\gamma = 1$) & Specific Heat Jump ($\Delta c_V$) in Mean-Field Theory
+1. Using `SymPy` in [`mean_field_variational.py`](./mean_field_variational.py), differentiate the self-consistent equation $m(T, h) = \tanh\left(\frac{zJm + h}{k_B T}\right)$ implicitly with respect to $h$ at $h = 0$ to derive the **Curie–Weiss susceptibility**:
+   $$\chi_{\text{MF}}(T) = \frac{\partial m}{\partial h}\Bigg|_{h=0} = \frac{1 - m_0(T)^2}{k_B T - zJ\big(1 - m_0(T)^2\big)}.$$
+2. Verify that for $T > T_c^{\text{MF}}$, $m_0 = 0 \implies \chi_{\text{MF}}(T) = \frac{1}{k_B(T - T_c^{\text{MF}})} \propto (T - T_c^{\text{MF}})^{-\gamma}$ with critical exponent $\gamma = 1$, and plot $\chi_{\text{MF}}^{-1}(T)$ across both $T < T_c^{\text{MF}}$ and $T > T_c^{\text{MF}}$.
+3. Compute the mean-field internal energy $u_{\text{MF}}(T) = -\frac{1}{2}zJ m_0(T)^2$ and plot the specific heat $c_V^{\text{MF}}(T) = \frac{du_{\text{MF}}}{dT}$, showing the discontinuous jump $\Delta c_V = \frac{3}{2}k_B$ at $T = T_c^{\text{MF}}$.
+
+### Task 4: Liquid–Gas Phase Coexistence Curve from the Lattice-Gas Isomorphism (Optional / Bonus)
+1. Using the lattice-gas mapping $\rho = \langle n_i \rangle = \frac{1 + m}{2}$ from Section 3.A.2, transform your mean-field spontaneous magnetization solution $\pm m_0(T)$ into the **liquid–vapor coexistence curve (binodal)** in the temperature–density $(\rho, T)$ plane: $\rho_{\text{liquid}}(T) = \frac{1 + m_0(T)}{2}$ and $\rho_{\text{gas}}(T) = \frac{1 - m_0(T)}{2}$, with critical point $(\rho_c = \frac{1}{2}, k_B T_c = \frac{z\epsilon}{4})$.
+2. Plot the binodal curve $(\rho_{\text{gas}}(T), \rho_{\text{liquid}}(T))$ and the spinodal stability boundary $\rho_{\text{sp}}(T) = \frac{1 \pm \sqrt{1 - T/T_c}}{2}$ in `Matplotlib`.
