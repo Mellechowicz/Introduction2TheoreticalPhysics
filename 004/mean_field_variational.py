@@ -16,7 +16,9 @@ to the Statistical Mechanics of Phase Transitions in the Ising Model:
    and magnetic hysteresis loop m(h) in `Matplotlib`.
 """
 
+import numpy as np
 import sympy as sp
+from scipy.optimize import brentq
 
 
 def derive_mean_field_and_landau_sympy() -> dict:
@@ -73,7 +75,22 @@ def derive_mean_field_and_landau_sympy() -> dict:
     }
 
 
+def solve_spontaneous_magnetization_scipy(T_grid: np.ndarray, Tc_val: float = 4.0) -> np.ndarray:
+    """
+    Solves m = tanh(Tc_val * m / T) for the non-negative spontaneous magnetization
+    m_0(T) >= 0 using `scipy.optimize.brentq`.
+    """
+    m_sol = np.zeros_like(T_grid, dtype=np.float64)
+    for idx, T_val in enumerate(T_grid):
+        if T_val >= Tc_val:
+            m_sol[idx] = 0.0
+        else:
+            root = brentq(lambda x: x - np.tanh(Tc_val * x / T_val), 1e-9, 1.0 - 1e-15)
+            m_sol[idx] = root
+    return m_sol
+
+
 
 if __name__ == "__main__":
-    sp.init_printing(use_unicode=True)
     derive_mean_field_and_landau_sympy()
+    print(solve_spontaneous_magnetization_scipy(np.array([2.0, 3.0, 4.5])))
