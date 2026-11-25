@@ -85,8 +85,8 @@ def solve_spontaneous_magnetization_scipy(T_grid: np.ndarray, Tc_val: float = 4.
         if T_val >= Tc_val:
             m_sol[idx] = 0.0
         else:
-            root = brentq(lambda x: x - np.tanh(Tc_val * x / T_val), 1e-9, 1.0 - 1e-15)
-            m_sol[idx] = root
+            root = brentq(lambda x: x - np.tanh(Tc_val * x / T_val), 1e-9, 1.0 + 1e-6)
+            m_sol[idx] = min(root, 1.0)
     return m_sol
 
 
