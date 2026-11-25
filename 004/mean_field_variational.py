@@ -19,7 +19,7 @@ to the Statistical Mechanics of Phase Transitions in the Ising Model:
 import sympy as sp
 
 
-def derive_mean_field_and_landau_sympy() -> None:
+def derive_mean_field_and_landau_sympy() -> dict:
     """
     Symbolically derives the Curie-Weiss self-consistent equation, the Landau
     free energy polynomial expansion, and the mean-field critical exponents.
@@ -45,6 +45,33 @@ def derive_mean_field_and_landau_sympy() -> None:
     print("  df_MF / dm =", df_dm, "= 0")
     print("  => (T/2) * ln((1+m)/(1-m)) = T * atanh(m) = z*J*m + h")
     print("  => Self-consistent Curie-Weiss equation: m = tanh((z*J*m + h) / T)")
+
+    # Landau expansion around m = 0 via SymPy series
+    landau_series = sp.series(f_mf, m, 0, 6).removeO()
+    print("\n[C] Landau Taylor Expansion of f_MF(m) around m = 0 (up to O(m^4)):")
+    sp.pprint(sp.collect(sp.expand(landau_series), m))
+
+    # Critical temperature T_c^MF where quadratic coefficient (d2f/dm2 at m=0) vanishes:
+    quad_coeff = sp.simplify(d2f_dm2.subs(m, 0))
+    Tc_mf = sp.solve(sp.Eq(quad_coeff, 0), T)[0]
+    print(f"\n[D] Critical Temperature from d^2 f_MF / dm^2 |_{{m=0}} = {quad_coeff} = 0:")
+    print(f"  => T_c^MF = {Tc_mf}  (For 2D square lattice z = 4 => k_B * T_c^MF / J = 4)")
+
+    # Solve Landau equation df_Landau / dm = (T - z*J)*m + (T/3)*m^3 = 0 for T < T_c
+    df_landau_h0 = (T - z * J) * m + sp.Rational(1, 3) * T * m**3
+    m_landau_sol = sp.solve(sp.Eq(df_landau_h0 / m, 0), m)
+    print(f"  => Near T_c (h = 0), spontaneous magnetization m(T) = +- {m_landau_sol[1]} ~ (T_c - T)^(1/2) (beta_MF = 1/2)")
+
+    return {
+        "m": m,
+        "T": T,
+        "J": J,
+        "z": z,
+        "h": h,
+        "f_mf": f_mf,
+        "df_dm": df_dm,
+    }
+
 
 
 if __name__ == "__main__":
