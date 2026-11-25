@@ -101,7 +101,7 @@ def plot_mean_field_analysis(sym_res: dict, save_path: str = "ising_mean_field_v
     Tc_mf = z_val * J_val
     Tc_onsager = 2.0 / np.log(1.0 + np.sqrt(2.0))  # Exact 2D Onsager T_c ~ 2.2692
 
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.6), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.8), constrained_layout=True)
 
     # Panel 1: Variational Free Energy Landscape f_MF(m) - f_MF(0)
     m_grid = np.linspace(-0.995, 0.995, 500)
@@ -158,10 +158,57 @@ def plot_mean_field_analysis(sym_res: dict, save_path: str = "ising_mean_field_v
     axes[1].grid(True, alpha=0.3)
     axes[1].legend(loc="lower left", fontsize=8.5)
 
-    fig.savefig(save_path, dpi=150)
+    # Panel 3: S-shaped Equation of State h(m) & Ferromagnetic Hysteresis below T_c
+    m_hyst = np.linspace(-0.992, 0.992, 500)
+    T_ferro = 0.65 * Tc_mf  # T = 2.6 J/k_B < T_c^MF
+    T_para = 1.25 * Tc_mf   # T = 5.0 J/k_B > T_c^MF
+
+    # Inverse equation of state from df_MF / dm = 0: h(m) = T * atanh(m) - z * J * m
+    h_ferro = T_ferro * np.arctanh(m_hyst) - Tc_mf * m_hyst
+    h_para = T_para * np.arctanh(m_hyst) - Tc_mf * m_hyst
+
+    # Spinodal coercive points where dh/dm = T/(1 - m^2) - Tc_mf = 0 => m_sp = +-sqrt(1 - T/Tc_mf)
+    m_sp = np.sqrt(1.0 - T_ferro / Tc_mf)
+    h_sp = T_ferro * np.arctanh(m_sp) - Tc_mf * m_sp  # Note: h_sp < 0 for m_sp > 0
+
+    stable_mask = np.abs(m_hyst) >= m_sp
+    unstable_mask = np.abs(m_hyst) <= m_sp
+
+    axes[2].plot(h_para, m_hyst, color="#1f77b4", lw=2.0, label=rf"Paramagnetic ($T = 1.25\,T_c^{{\mathrm{{MF}}}}$)")
+    axes[2].plot(
+        h_ferro[m_hyst >= m_sp],
+        m_hyst[m_hyst >= m_sp],
+        color="#2ca02c",
+        lw=2.5,
+        label=rf"Ferromagnetic stable ($T = 0.65\,T_c^{{\mathrm{{MF}}}}$)",
+    )
+    axes[2].plot(h_ferro[m_hyst <= -m_sp], m_hyst[m_hyst <= -m_sp], color="#2ca02c", lw=2.5)
+    axes[2].plot(
+        h_ferro[unstable_mask],
+        m_hyst[unstable_mask],
+        color="crimson",
+        lw=1.8,
+        ls="--",
+        label=r"Unstable branch ($d^2f_{\mathrm{MF}}/dm^2 < 0$)",
+    )
+    # Draw vertical hysteresis jump arrows at coercive spinodal fields +-|h_sp|
+    h_coercive = abs(h_sp)
+    axes[2].axvline(h_coercive, color="gray", ls=":", lw=1.3)
+    axes[2].axvline(-h_coercive, color="gray", ls=":", lw=1.3, label=rf"Coercive field $h_c = \pm {h_coercive:.2f}\,J$")
+    axes[2].set_xlim(-1.8, 1.8)
+    axes[2].set_xlabel(r"External Magnetic Field $h / J$", fontsize=11)
+    axes[2].set_ylabel(r"Magnetization $m(h)$", fontsize=11)
+    axes[2].set_title("Magnetic Equation of State & Hysteresis Loop", fontsize=11.5)
+    axes[2].grid(True, alpha=0.3)
+    axes[2].legend(loc="lower right", fontsize=8.5)
+
+    fig.savefig(save_path, dpi=160)
+    print(f"\n[Mean-Field Ising] Saved figure to {save_path}")
 
 
 if __name__ == "__main__":
     sp.init_printing(use_unicode=True)
     sym_res = derive_mean_field_and_landau_sympy()
     plot_mean_field_analysis(sym_res)
+    if "--no-show" not in sys.argv:
+        plt.show()
