@@ -122,3 +122,57 @@ void ising_metropolis_sweeps_2d(
 
     *rng_state = state;
 }
+
+/* --- 2. Wolff Single-Cluster Algorithm (for h = 0, J > 0) --- */
+void ising_wolff_steps_2d(
+    int* spins,
+    int L,
+    double J,
+    double beta,
+    int n_clusters,
+    uint64_t* rng_state
+) {
+    if (J <= 0.0 || L <= 0) return;
+    const int N = L * L;
+    const double p_add = 1.0 - exp(-2.0 * beta * J);
+    uint64_t state = (*rng_state != 0ULL) ? *rng_state : 123456789123456789ULL;
+
+    int* stack = (int*)malloc((size_t)N * sizeof(int));
+    if (!stack) return;
+
+    for (int c = 0; c < n_clusters; ++c) {
+        int seed_site = (int)(rng_next_u64(&state) % (uint64_t)N);
+        int cluster_spin = spins[seed_site];
+        int flipped_spin = -cluster_spin;
+
+        /* Flip seed spin immediately to mark it as visited */
+        spins[seed_site] = flipped_spin;
+        int top = 0;
+        stack[top++] = seed_site;
+
+        while (top > 0) {
+            int site = stack[--top];
+            int i = site / L;
+            int j = site % L;
+
+            int neighbors[4];
+            neighbors[0] = ((i == 0) ? (L - 1) : (i - 1)) * L + j;
+            neighbors[1] = (((i + 1) == L) ? 0 : (i + 1)) * L + j;
+            neighbors[2] = i * L + ((j == 0) ? (L - 1) : (j - 1));
+            neighbors[3] = i * L + (((j + 1) == L) ? 0 : (j + 1));
+
+            for (int k = 0; k < 4; ++k) {
+                int nb = neighbors[k];
+                if (spins[nb] == cluster_spin) {
+                    if (rng_uniform(&state) < p_add) {
+                        spins[nb] = flipped_spin;
+                        stack[top++] = nb;
+                    }
+                }
+            }
+        }
+    }
+
+    free(stack);
+    *rng_state = state;
+}
