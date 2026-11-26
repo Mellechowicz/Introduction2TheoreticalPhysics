@@ -63,3 +63,43 @@ void ising_compute_energy_mag_2d(
     *out_E = -J * (double)bond_sum - h * (double)mag_sum;
     *out_M = (double)mag_sum;
 }
+
+/* --- 1. Metropolis-Hastings Single-Spin Flip Sweeps --- */
+void ising_metropolis_sweeps_2d(
+    int* spins,
+    int L,
+    double J,
+    double h,
+    double beta,
+    int n_sweeps,
+    uint64_t* rng_state
+) {
+    const int N = L * L;
+    uint64_t state = (*rng_state != 0ULL) ? *rng_state : 88172645463325252ULL;
+
+    for (int sweep = 0; sweep < n_sweeps; ++sweep) {
+        for (int step = 0; step < N; ++step) {
+            uint64_t r_idx = rng_next_u64(&state);
+            int i = (int)((r_idx >> 32) % (uint32_t)L);
+            int j = (int)((uint32_t)r_idx % (uint32_t)L);
+
+            int i_up = (i == 0) ? (L - 1) : (i - 1);
+            int i_dn = ((i + 1) == L) ? 0 : (i + 1);
+            int j_lt = (j == 0) ? (L - 1) : (j - 1);
+            int j_rt = ((j + 1) == L) ? 0 : (j + 1);
+
+            int s = spins[i * L + j];
+            int nn_sum = spins[i_up * L + j]
+                       + spins[i_dn * L + j]
+                       + spins[i * L + j_lt]
+                       + spins[i * L + j_rt];
+
+            double dE = 2.0 * (double)s * (J * (double)nn_sum + h);
+            if (dE <= 0.0 || rng_uniform(&state) < exp(-beta * dE)) {
+                spins[i * L + j] = -s;
+            }
+        }
+    }
+
+    *rng_state = state;
+}
