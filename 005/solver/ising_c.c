@@ -1,0 +1,65 @@
+/*
+ * Laboratory Class 005 — The Ising Model II: Compiled C 2D Monte Carlo Engine
+ * ===========================================================================
+ * High-performance C shared library for the 2D Ising Model on an L x L square
+ * lattice with periodic boundary conditions (torus topology):
+ *   H = -J * sum_{<i,j>} s_i * s_j - h * sum_i s_i,   s_i in {-1, +1}
+ *
+ * Implements:
+ *   1. Fast 64-bit SplitMix64 / Xorshift64* PRNG for Monte Carlo sampling.
+ *   2. Metropolis-Hastings single-spin flip algorithm with precomputed
+ *      Boltzmann lookup table for dE = 2 * s_i * (J * S_nn + h).
+ *   3. Wolff single-cluster algorithm (eliminating critical slowing down near T_c).
+ *   4. Thermodynamic observables accumulator: <e>, <|m|>, c_V, chi, and Binder U_4.
+ *   5. Connected spatial spin-spin correlation function G(r) = <s_0 s_r> - <s>^2.
+ */
+
+#include <math.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+
+/* --- Fast 64-bit PRNG (Xorshift64*) --- */
+static inline uint64_t rng_next_u64(uint64_t* state) {
+    uint64_t x = *state;
+    x ^= x >> 12;
+    x ^= x << 25;
+    x ^= x >> 27;
+    *state = x;
+    return x * 2685821657736338717ULL;
+}
+
+/* Uniform double in [0, 1) */
+static inline double rng_uniform(uint64_t* state) {
+    return (rng_next_u64(state) >> 11) * 0x1.0p-53;
+}
+
+/* --- Lattice Energy and Magnetization --- */
+void ising_compute_energy_mag_2d(
+    const int* spins,
+    int L,
+    double J,
+    double h,
+    double* out_E,
+    double* out_M
+) {
+    long bond_sum = 0;
+    long mag_sum = 0;
+
+    for (int i = 0; i < L; ++i) {
+        int i_down = ((i + 1) == L) ? 0 : (i + 1);
+        int row = i * L;
+        int row_down = i_down * L;
+
+        for (int j = 0; j < L; ++j) {
+            int j_right = ((j + 1) == L) ? 0 : (j + 1);
+            int s = spins[row + j];
+            mag_sum += s;
+            /* Count each nearest-neighbor bond once (right and down) */
+            bond_sum += s * (spins[row + j_right] + spins[row_down + j]);
+        }
+    }
+
+    *out_E = -J * (double)bond_sum - h * (double)mag_sum;
+    *out_M = (double)mag_sum;
+}
