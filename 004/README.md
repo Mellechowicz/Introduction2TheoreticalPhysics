@@ -1,5 +1,8 @@
 # Laboratory Class 004 — The Ising Model I: Physical Derivation, Exact 1D Transfer Matrix & Variational Mean-Field Theory
 
+Wersja po polsku dostępna w pliku [`READMEpl.md`](./READMEpl.md).
+
+---
 
 ## 1. Goals of the Class
 
