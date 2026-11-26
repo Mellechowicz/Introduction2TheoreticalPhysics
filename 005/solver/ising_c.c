@@ -77,6 +77,18 @@ void ising_metropolis_sweeps_2d(
     const int N = L * L;
     uint64_t state = (*rng_state != 0ULL) ? *rng_state : 88172645463325252ULL;
 
+    /* Precompute Boltzmann factors for zero external field h = 0 when applicable */
+    double exp_table[9];
+    int use_table = (fabs(h) < 1e-15);
+    if (use_table) {
+        /* Possible positive dE = 2 * J * s * S_nn for s*S_nn in {2, 4} -> dE in {4J, 8J} */
+        for (int idx = 0; idx < 9; ++idx) {
+            int s_times_nn = idx - 4; /* in {-4, ..., +4} */
+            double dE = 2.0 * J * (double)s_times_nn;
+            exp_table[idx] = (dE <= 0.0) ? 1.0 : exp(-beta * dE);
+        }
+    }
+
     for (int sweep = 0; sweep < n_sweeps; ++sweep) {
         for (int step = 0; step < N; ++step) {
             uint64_t r_idx = rng_next_u64(&state);
@@ -94,9 +106,16 @@ void ising_metropolis_sweeps_2d(
                        + spins[i * L + j_lt]
                        + spins[i * L + j_rt];
 
-            double dE = 2.0 * (double)s * (J * (double)nn_sum + h);
-            if (dE <= 0.0 || rng_uniform(&state) < exp(-beta * dE)) {
-                spins[i * L + j] = -s;
+            if (use_table) {
+                int prod = s * nn_sum; /* in {-4, -2, 0, 2, 4} */
+                if (prod <= 0 || rng_uniform(&state) < exp_table[prod + 4]) {
+                    spins[i * L + j] = -s;
+                }
+            } else {
+                double dE = 2.0 * (double)s * (J * (double)nn_sum + h);
+                if (dE <= 0.0 || rng_uniform(&state) < exp(-beta * dE)) {
+                    spins[i * L + j] = -s;
+                }
             }
         }
     }
