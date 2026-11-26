@@ -176,3 +176,101 @@ void ising_wolff_steps_2d(
     free(stack);
     *rng_state = state;
 }
+
+/* --- 3. Full Thermodynamic Measurement at Given Temperature --- */
+void ising_measure_thermodynamics_2d(
+    int* spins,
+    int L,
+    double J,
+    double h,
+    double beta,
+    int n_therm,
+    int n_meas,
+    int sample_stride,
+    int use_wolff,
+    uint64_t seed,
+    double* out_obs
+) {
+    uint64_t state = (seed != 0ULL) ? seed : 98765432101234567ULL;
+    const double N = (double)(L * L);
+
+    /* 1. Thermalization phase */
+    if (use_wolff && fabs(h) < 1e-15 && J > 0.0) {
+        ising_wolff_steps_2d(spins, L, J, beta, n_therm, &state);
+    } else {
+        ising_metropolis_sweeps_2d(spins, L, J, h, beta, n_therm, &state);
+    }
+
+    /* 2. Measurement phase */
+    double sum_e = 0.0, sum_e2 = 0.0;
+    double sum_m = 0.0, sum_m2 = 0.0, sum_m4 = 0.0;
+
+    for (int m_idx = 0; m_idx < n_meas; ++m_idx) {
+        if (use_wolff && fabs(h) < 1e-15 && J > 0.0) {
+            ising_wolff_steps_2d(spins, L, J, beta, sample_stride, &state);
+            /* Mix with 1 Metropolis sweep to ensure fixed-step ergodicity */
+            ising_metropolis_sweeps_2d(spins, L, J, h, beta, 1, &state);
+        } else {
+            ising_metropolis_sweeps_2d(spins, L, J, h, beta, sample_stride, &state);
+        }
+
+        double E_val = 0.0, M_val = 0.0;
+        ising_compute_energy_mag_2d(spins, L, J, h, &E_val, &M_val);
+
+        double e_spin = E_val / N;
+        double m_spin = fabs(M_val) / N;
+        double m2 = m_spin * m_spin;
+
+        sum_e  += e_spin;
+        sum_e2 += e_spin * e_spin;
+        sum_m  += m_spin;
+        sum_m2 += m2;
+        sum_m4 += m2 * m2;
+    }
+
+    double inv_M = 1.0 / (double)n_meas;
+    double mean_e  = sum_e * inv_M;
+    double mean_e2 = sum_e2 * inv_M;
+    double mean_m  = sum_m * inv_M;
+    double mean_m2 = sum_m2 * inv_M;
+    double mean_m4 = sum_m4 * inv_M;
+
+    double cv  = beta * beta * N * (mean_e2 - mean_e * mean_e);
+    double chi = beta * N * (mean_m2 - mean_m * mean_m);
+    double u4  = (mean_m2 > 1e-15) ? (1.0 - mean_m4 / (3.0 * mean_m2 * mean_m2)) : 0.0;
+
+    out_obs[0] = mean_e;
+    out_obs[1] = mean_m;
+    out_obs[2] = cv;
+    out_obs[3] = chi;
+    out_obs[4] = u4;
+}
+
+/* --- 4. Connected Spin-Spin Correlation Function G(r) along Lattice Axes --- */
+void ising_correlation_2d(
+    const int* spins,
+    int L,
+    int max_r,
+    double* G_out
+) {
+    const double N = (double)(L * L);
+    double mean_s = 0.0;
+    for (int idx = 0; idx < L * L; ++idx) {
+        mean_s += (double)spins[idx];
+    }
+    mean_s /= N;
+
+    for (int r = 0; r <= max_r; ++r) {
+        long corr_sum = 0;
+        for (int i = 0; i < L; ++i) {
+            int i_r = (i + r) % L;
+            for (int j = 0; j < L; ++j) {
+                int j_r = (j + r) % L;
+                int s = spins[i * L + j];
+                corr_sum += s * (spins[i_r * L + j] + spins[i * L + j_r]);
+            }
+        }
+        /* Average over both lattice axes; subtract disconnected part <s_i>^2 */
+        G_out[r] = ((double)corr_sum / (2.0 * N)) - (mean_s * mean_s);
+    }
+}
