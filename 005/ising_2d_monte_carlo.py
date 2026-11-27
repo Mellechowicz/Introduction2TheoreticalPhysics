@@ -183,7 +183,7 @@ def run_2d_phase_transition_scan(lib, Tc_exact: float) -> None:
     for idx, T_val in enumerate(T_vals):
         beta_val = 1.0 / T_val
         # Use Wolff cluster updates near T_c to eliminate critical slowing down!
-        use_wolff = 0
+        use_wolff = 1 if (1.95 <= T_val <= 2.65) else 0
         n_therm = 250 if use_wolff else 800
         n_meas = 700
         stride = 2 if use_wolff else 4
