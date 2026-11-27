@@ -21,7 +21,7 @@ import time
 from ctypes import POINTER, byref, c_double, c_int, c_uint64, cdll
 import numpy as np
 import sympy as sp
-from scipy.optimize import brentq
+from scipy.optimize import brentq, curve_fit
 import matplotlib.pyplot as plt
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "002")))
@@ -272,9 +272,83 @@ def run_2d_phase_transition_scan(lib, Tc_exact: float) -> None:
     print(f"[2D Phase Transition] Saved figure to {save_path}")
 
 
+def run_domains_and_correlations(lib, Tc_exact: float) -> None:
+    """
+    Visualizes 2D spin domain configurations below, at, and above T_c on a 64x64
+    lattice, measures the connected spin-spin correlation function G(r) in C,
+    and fits the correlation length xi(T) with `scipy.optimize.curve_fit`.
+    """
+    L = 48
+    max_r = L // 4
+    r_vals = np.arange(max_r + 1, dtype=np.float64)
+
+    regimes = [
+        ("Ferromagnetic", 1.75, "#1f77b4"),
+        ("Critical ($T \\approx T_c$)", Tc_exact, "crimson"),
+        ("Paramagnetic", 3.20, "#2ca02c"),
+    ]
+
+    fig, axes = plt.subplots(1, 4, figsize=(16.5, 4.3), constrained_layout=True)
+
+    for idx, (label, T_val, col) in enumerate(regimes):
+        spins = np.ones((L, L), dtype=np.int32)
+        # Randomize initial state for T >= Tc
+        if T_val >= Tc_exact:
+            rng = np.random.default_rng(42 + idx)
+            spins = rng.choice(np.array([-1, 1], dtype=np.int32), size=(L, L))
+
+        seed = c_uint64(77777 + idx * 999)
+        beta_val = 1.0 / T_val
+        lib.ising_metropolis_sweeps_2d(spins, L, 1.0, 0.0, beta_val, 1500, byref(seed))
+        if abs(T_val - Tc_exact) < 0.1:
+            lib.ising_wolff_steps_2d(spins, L, 1.0, beta_val, 250, byref(seed))
+
+        # Plot 2D Spin Snapshot
+        axes[idx].imshow(spins, cmap="coolwarm", vmin=-1, vmax=1, interpolation="nearest")
+        axes[idx].set_title(f"{label}\n($k_B T / J = {T_val:.3f}$)", fontsize=11)
+        axes[idx].set_xticks([])
+        axes[idx].set_yticks([])
+
+        # Average connected correlation function G(r) over 120 configurations
+        G_avg = np.zeros(max_r + 1, dtype=np.float64)
+        G_buf = np.zeros(max_r + 1, dtype=np.float64)
+        for _ in range(120):
+            lib.ising_metropolis_sweeps_2d(spins, L, 1.0, 0.0, beta_val, 15, byref(seed))
+            lib.ising_correlation_2d(spins, L, max_r, G_buf)
+            G_avg += G_buf
+        G_avg /= 120.0
+        G_norm = np.maximum(G_avg / max(G_avg[0], 1e-12), 1e-4)
+
+        # Fit exponential decay G_norm(r) = exp(-r / xi) on r in [1, 8] using scipy.optimize.curve_fit
+        popt, _ = curve_fit(lambda r, xi: np.exp(-r / xi), r_vals[1:9], G_norm[1:9], p0=[2.0], bounds=(0.1, 200.0))
+        xi_fit = popt[0]
+
+        axes[3].semilogy(
+            r_vals,
+            G_norm,
+            "o-",
+            color=col,
+            lw=1.8,
+            ms=4.5,
+            label=rf"$T={T_val:.2f}$ ($\xi \approx {xi_fit:.1f}$)",
+        )
+
+    axes[3].set_xlabel(r"Distance $r$ [lattice sites]", fontsize=11)
+    axes[3].set_ylabel(r"Normalized Correlation $G(r) / G(0)$", fontsize=11)
+    axes[3].set_title("Spin–Spin Correlation Function $G(r)$", fontsize=11.5)
+    axes[3].grid(True, which="both", alpha=0.3)
+    axes[3].legend(loc="upper right", fontsize=8.5)
+
+    save_path = "ising_2d_domains_and_correlations.png"
+    fig.savefig(save_path, dpi=160)
+    print(f"[2D Domains & Correlations] Saved figure to {save_path}")
+
 
 if __name__ == "__main__":
     Tc_ons = derive_onsager_2d_sympy()
     lib_ising = load_ising_c_library()
     benchmark_c_vs_python_mc(lib_ising)
     run_2d_phase_transition_scan(lib_ising, Tc_ons)
+    run_domains_and_correlations(lib_ising, Tc_ons)
+    if "--no-show" not in sys.argv:
+        plt.show()
