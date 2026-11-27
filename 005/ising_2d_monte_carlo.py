@@ -15,7 +15,15 @@ Demonstrates:
    and visualizing 2D spin domains and critical phenomena in `Matplotlib`.
 """
 
+import os
+import sys
+import time
+from ctypes import POINTER, byref, c_double, c_int, c_uint64, cdll
+import numpy as np
 import sympy as sp
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "002")))
+from ccompiler import CSharedLibraryCompiler
 
 
 def derive_onsager_2d_sympy() -> float:
@@ -52,6 +60,105 @@ def derive_onsager_2d_sympy() -> float:
     return Tc_float
 
 
+def load_ising_c_library():
+    c_path = os.path.join(os.path.dirname(__file__), "solver", "ising_c.c")
+    lib_path = CSharedLibraryCompiler(source_file=c_path).compile()
+    lib = cdll.LoadLibrary(lib_path)
+
+    i32_2d = np.ctypeslib.ndpointer(dtype=np.int32, ndim=2, flags="C_CONTIGUOUS")
+    f64_1d = np.ctypeslib.ndpointer(dtype=np.float64, ndim=1, flags="C_CONTIGUOUS")
+
+    lib.ising_metropolis_sweeps_2d.argtypes = [
+        i32_2d,
+        c_int,
+        c_double,
+        c_double,
+        c_double,
+        c_int,
+        POINTER(c_uint64),
+    ]
+    lib.ising_metropolis_sweeps_2d.restype = None
+
+    lib.ising_wolff_steps_2d.argtypes = [
+        i32_2d,
+        c_int,
+        c_double,
+        c_double,
+        c_int,
+        POINTER(c_uint64),
+    ]
+    lib.ising_wolff_steps_2d.restype = None
+
+    lib.ising_measure_thermodynamics_2d.argtypes = [
+        i32_2d,
+        c_int,
+        c_double,
+        c_double,
+        c_double,
+        c_int,
+        c_int,
+        c_int,
+        c_int,
+        c_uint64,
+        f64_1d,
+    ]
+    lib.ising_measure_thermodynamics_2d.restype = None
+
+    lib.ising_correlation_2d.argtypes = [i32_2d, c_int, c_int, f64_1d]
+    lib.ising_correlation_2d.restype = None
+    return lib
+
+
+def python_metropolis_sweep_2d(spins: np.ndarray, beta: float, J: float = 1.0) -> None:
+    """One pure-Python Metropolis sweep of L*L single-spin flip trials (for benchmarking)."""
+    L = spins.shape[0]
+    rng = np.random.default_rng(42)
+    rows = rng.integers(0, L, size=L * L)
+    cols = rng.integers(0, L, size=L * L)
+    rand_u = rng.random(size=L * L)
+
+    for k in range(L * L):
+        i = int(rows[k])
+        j = int(cols[k])
+        s = spins[i, j]
+        nn = (
+            spins[(i - 1) % L, j]
+            + spins[(i + 1) % L, j]
+            + spins[i, (j - 1) % L]
+            + spins[i, (j + 1) % L]
+        )
+        dE = 2.0 * J * s * nn
+        if dE <= 0.0 or rand_u[k] < np.exp(-beta * dE):
+            spins[i, j] = -s
+
+
+def benchmark_c_vs_python_mc(lib, L: int = 32) -> None:
+    """Benchmarks compiled C Metropolis sweeps against pure Python."""
+    spins_py = np.ones((L, L), dtype=np.int32)
+    spins_c = np.ones((L, L), dtype=np.int32)
+    beta = 1.0 / 2.269
+
+    # Time 5 pure-Python sweeps
+    t0_py = time.perf_counter()
+    for _ in range(5):
+        python_metropolis_sweep_2d(spins_py, beta)
+    dt_py_per_sweep = (time.perf_counter() - t0_py) / 5.0
+
+    # Time 500 compiled C sweeps
+    seed = c_uint64(123456789)
+    t0_c = time.perf_counter()
+    lib.ising_metropolis_sweeps_2d(spins_c, L, 1.0, 0.0, beta, 500, byref(seed))
+    dt_c_per_sweep = (time.perf_counter() - t0_c) / 500.0
+
+    speedup = dt_py_per_sweep / max(dt_c_per_sweep, 1e-12)
+    print(f"\n=== 2. 2D Ising Monte Carlo Performance Benchmark ({L}x{L} lattice) ===")
+    print(f"  Pure Python time per 1000 sweeps : {dt_py_per_sweep * 1000.0:.1f} s")
+    print(f"  Compiled C time per 1000 sweeps  : {dt_c_per_sweep * 1000.0 * 1000.0:.2f} ms")
+    print(f"  Speedup Factor (Python / C)      : {speedup:.0f}x faster!")
+
+
 
 if __name__ == "__main__":
     derive_onsager_2d_sympy()
+    lib_ising = load_ising_c_library()
+    benchmark_c_vs_python_mc(lib_ising)
