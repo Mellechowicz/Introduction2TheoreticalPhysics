@@ -278,7 +278,7 @@ def run_domains_and_correlations(lib, Tc_exact: float) -> None:
     lattice, measures the connected spin-spin correlation function G(r) in C,
     and fits the correlation length xi(T) with `scipy.optimize.curve_fit`.
     """
-    L = 48
+    L = 64
     max_r = L // 4
     r_vals = np.arange(max_r + 1, dtype=np.float64)
 
