@@ -27,6 +27,7 @@ from ctypes import c_double, c_int, cdll
 import numpy as np
 import sympy as sp
 from scipy.integrate import solve_ivp
+import matplotlib.pyplot as plt
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "002")))
 from ccompiler import CSharedLibraryCompiler
@@ -208,6 +209,40 @@ def run_capstone_demo(save_path: str = "kapitza_pendulum_report_fig.png") -> Non
     print(f"  Compiled C Library (RK4) time : {dt_c * 1000:.2f} ms ({dt_py / max(dt_c, 1e-9):.1f}x speedup)")
     print(f"  Max trajectory difference     : {max_diff:.3e} rad")
 
+    # 4. Visualization in Matplotlib
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 4.8), constrained_layout=True)
+
+    th_grid = np.linspace(-np.pi, 2.0 * np.pi, 500)
+    for a_w_ratio, col, lbl in [
+        (0.0, "#1f77b4", r"Unperturbed ($a\omega = 0$)"),
+        (1.0, "#ff7f0e", r"Critical ($a\omega = \sqrt{2g\ell}$)"),
+        (a_val * omega_val / np.sqrt(2 * g_val * l_val), "#2ca02c", r"Stabilized ($a\omega = 1.45\sqrt{2g\ell}$)"),
+    ]:
+        # V_eff / (m*g*l) = -cos(theta) + 0.5 * (a*omega / sqrt(2*g*l))^2 * sin^2(theta)
+        v_eff = -np.cos(th_grid) + 0.5 * (a_w_ratio**2) * np.sin(th_grid) ** 2
+        ax1.plot(th_grid, v_eff, color=col, lw=2.2, label=lbl)
+
+    ax1.axvline(np.pi, color="gray", ls=":", lw=1.3, label=r"Inverted position $\theta = \pi$")
+    ax1.set_xticks([-np.pi, 0, np.pi, 2 * np.pi], [r"$-\pi$", r"$0$", r"$\pi$", r"$2\pi$"])
+    ax1.set_xlabel(r"Angle $\theta$ [rad]", fontsize=11)
+    ax1.set_ylabel(r"Effective Potential $V_{\mathrm{eff}}(\theta) / (mg\ell)$", fontsize=11)
+    ax1.set_title("Kapitza Effective Potential & Dynamic Stabilization", fontsize=12)
+    ax1.grid(True, alpha=0.3)
+    ax1.legend(loc="lower left", fontsize=9)
+
+    ax2.plot(t_grid, traj_c[:, 0], color="#2ca02c", lw=1.8, label=r"Driven pivot ($a=0.08\text{ m}, \omega=80\text{ s}^{-1}$)")
+    ax2.plot(t_grid, traj_un[:, 0], color="crimson", lw=1.5, ls="--", alpha=0.8, label=r"Static pivot ($a=0$, falls down)")
+    ax2.axhline(np.pi, color="black", ls=":", lw=1.2, label=r"Inverted top $\theta = \pi$")
+    ax2.set_xlabel(r"Time $t$ [s]", fontsize=11)
+    ax2.set_ylabel(r"Angle $\theta(t)$ [rad]", fontsize=11)
+    ax2.set_title(r"Dynamic Stabilization Near $\theta = \pi$ (SciPy & C Verified)", fontsize=12)
+    ax2.grid(True, alpha=0.3)
+    ax2.legend(loc="lower right", fontsize=9)
+
+    fig.savefig(save_path, dpi=160)
+    print(f"[Step 4: Matplotlib] Saved report figure to {save_path}")
+
 
 if __name__ == "__main__":
     run_capstone_demo()
+    plt.show()
