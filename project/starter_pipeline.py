@@ -20,7 +20,14 @@ Workflow demonstrated:
      stabilization of the inverted equilibrium theta = pi!
 """
 
+import os
+import sys
+from ctypes import c_double, c_int, cdll
+import numpy as np
 import sympy as sp
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "002")))
+from ccompiler import CSharedLibraryCompiler
 
 
 def step1_sympy_derivation() -> tuple[sp.Expr, sp.Expr]:
@@ -62,6 +69,95 @@ def step1_sympy_derivation() -> tuple[sp.Expr, sp.Expr]:
     return accel_expr, V_eff_sym
 
 
+def step2_generate_and_compile_c_solver(accel_expr: sp.Expr):
+    """Generates a C RK4 solver from the SymPy acceleration expression and compiles it."""
+    t = sp.symbols("t", real=True)
+    theta_t = sp.Function("theta")(t)
+    th_sym = sp.Symbol("y[0]")
+    dth_sym = sp.Symbol("y[1]")
+
+    c_rhs_expr = sp.ccode(
+        accel_expr.subs({sp.diff(theta_t, t): dth_sym, theta_t: th_sym})
+    )
+
+    c_source = f"""/* Auto-generated C solver for Capstone Project (Kapitza Pendulum) */
+#include <math.h>
+
+static inline void kapitza_rhs(
+    const double* y,
+    double* dydt,
+    double t,
+    double g,
+    double l,
+    double a,
+    double omega
+) {{
+    dydt[0] = y[1];
+    dydt[1] = {c_rhs_expr};
+}}
+
+void integrate_kapitza_rk4(
+    const double* y0,
+    double g,
+    double l,
+    double a,
+    double omega,
+    double dt,
+    int n_steps,
+    double* traj_out
+) {{
+    double y[2] = {{y0[0], y0[1]}};
+    double y_tmp[2], k1[2], k2[2], k3[2], k4[2];
+    traj_out[0] = y[0];
+    traj_out[1] = y[1];
+
+    for (int step = 1; step <= n_steps; ++step) {{
+        double t = (step - 1) * dt;
+        kapitza_rhs(y, k1, t, g, l, a, omega);
+
+        y_tmp[0] = y[0] + 0.5 * dt * k1[0];
+        y_tmp[1] = y[1] + 0.5 * dt * k1[1];
+        kapitza_rhs(y_tmp, k2, t + 0.5 * dt, g, l, a, omega);
+
+        y_tmp[0] = y[0] + 0.5 * dt * k2[0];
+        y_tmp[1] = y[1] + 0.5 * dt * k2[1];
+        kapitza_rhs(y_tmp, k3, t + 0.5 * dt, g, l, a, omega);
+
+        y_tmp[0] = y[0] + dt * k3[0];
+        y_tmp[1] = y[1] + dt * k3[1];
+        kapitza_rhs(y_tmp, k4, t + dt, g, l, a, omega);
+
+        y[0] += (dt / 6.0) * (k1[0] + 2.0 * k2[0] + 2.0 * k3[0] + k4[0]);
+        y[1] += (dt / 6.0) * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1]);
+        traj_out[step * 2 + 0] = y[0];
+        traj_out[step * 2 + 1] = y[1];
+    }}
+}}
+"""
+    c_file = os.path.join(os.path.dirname(__file__), "kapitza_solver.c")
+    with open(c_file, "w", encoding="utf-8") as f:
+        f.write(c_source)
+
+    lib_path = CSharedLibraryCompiler(source_file=c_file).compile()
+    lib = cdll.LoadLibrary(lib_path)
+
+    f64_1d = np.ctypeslib.ndpointer(dtype=np.float64, ndim=1, flags="C_CONTIGUOUS")
+    f64_2d = np.ctypeslib.ndpointer(dtype=np.float64, ndim=2, flags="C_CONTIGUOUS")
+    lib.integrate_kapitza_rk4.argtypes = [
+        f64_1d,
+        c_double,
+        c_double,
+        c_double,
+        c_double,
+        c_double,
+        c_int,
+        f64_2d,
+    ]
+    lib.integrate_kapitza_rk4.restype = None
+    return lib
+
+
 
 if __name__ == "__main__":
-    step1_sympy_derivation()
+    acc, _ = step1_sympy_derivation()
+    step2_generate_and_compile_c_solver(acc)
