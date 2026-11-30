@@ -22,9 +22,11 @@ Workflow demonstrated:
 
 import os
 import sys
+import time
 from ctypes import c_double, c_int, cdll
 import numpy as np
 import sympy as sp
+from scipy.integrate import solve_ivp
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "002")))
 from ccompiler import CSharedLibraryCompiler
@@ -159,7 +161,53 @@ void integrate_kapitza_rk4(
     return lib
 
 
+def run_capstone_demo(save_path: str = "kapitza_pendulum_report_fig.png") -> None:
+    accel_expr, _ = step1_sympy_derivation()
+    lib = step2_generate_and_compile_c_solver(accel_expr)
+
+    # Physical parameters: g=9.81, l=1.0 => sqrt(2*g*l) = 4.429 m/s
+    # Choose a = 0.08 m, omega = 80 rad/s => a*omega = 6.4 m/s > 4.429 m/s (STABLE at theta=pi!)
+    g_val, l_val, a_val, omega_val = 9.81, 1.0, 0.08, 80.0
+    y0 = np.array([np.pi - 0.25, 0.0], dtype=np.float64)  # Start tilted 0.25 rad from inverted top!
+    dt = 0.0005
+    n_steps = 20000  # t_max = 10.0 s
+    t_grid = np.linspace(0.0, n_steps * dt, n_steps + 1)
+
+    # 1. Compiled C RK4 simulation (with pivot drive ON)
+    traj_c = np.zeros((n_steps + 1, 2), dtype=np.float64)
+    t0_c = time.perf_counter()
+    lib.integrate_kapitza_rk4(y0, g_val, l_val, a_val, omega_val, dt, n_steps, traj_c)
+    dt_c = time.perf_counter() - t0_c
+
+    # 2. Unstabilized pendulum (a = 0, pivot drive OFF)
+    traj_un = np.zeros((n_steps + 1, 2), dtype=np.float64)
+    lib.integrate_kapitza_rk4(y0, g_val, l_val, 0.0, omega_val, dt, n_steps, traj_un)
+
+    # 3. Cross-validate with scipy.integrate.solve_ivp
+    def kapitza_py_rhs(t_val: float, y: np.ndarray) -> list[float]:
+        return [
+            y[1],
+            -(g_val - a_val * omega_val**2 * np.cos(omega_val * t_val)) * np.sin(y[0]) / l_val,
+        ]
+
+    t0_py = time.perf_counter()
+    sol_py = solve_ivp(
+        kapitza_py_rhs,
+        (0.0, n_steps * dt),
+        y0,
+        t_eval=t_grid,
+        method="DOP853",
+        rtol=1e-9,
+        atol=1e-11,
+    )
+    dt_py = time.perf_counter() - t0_py
+
+    max_diff = np.max(np.abs(sol_py.y[0] - traj_c[:, 0]))
+    print(f"\n=== [Step 3: SciPy vs. Compiled C Benchmark] ===")
+    print(f"  SciPy solve_ivp (DOP853) time : {dt_py * 1000:.2f} ms")
+    print(f"  Compiled C Library (RK4) time : {dt_c * 1000:.2f} ms ({dt_py / max(dt_c, 1e-9):.1f}x speedup)")
+    print(f"  Max trajectory difference     : {max_diff:.3e} rad")
+
 
 if __name__ == "__main__":
-    acc, _ = step1_sympy_derivation()
-    step2_generate_and_compile_c_solver(acc)
+    run_capstone_demo()
