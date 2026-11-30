@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Physical Problem & Theoretical Formulation
+## 1. Physical Problem & Theoretical Formulation (Learning Outcome `W1`)
 
 ### 1.1 Description of the System and Degrees of Freedom
 *Describe the physical system, its geometry, imposed constraints $f_k(q, t) = 0$, choice of generalized or curvilinear coordinates $q = (q_1, \dots, q_s)$, and physical parameters.*
@@ -22,7 +22,7 @@ $$L(q, \dot{q}, t) = T - V = \dots$$
 
 ---
 
-## 2. Symbolic Derivation in `SymPy`
+## 2. Symbolic Derivation in `SymPy` (Learning Outcomes `U1`, `U2`)
 
 ### 2.1 Symbolic Equations of Motion
 *Present the Euler–Lagrange equations $\frac{d}{dt}\frac{\partial L}{\partial \dot{q}_i} - \frac{\partial L}{\partial q_i} = 0$ (or Hamilton's equations / field equations) derived using `SymPy`:*
@@ -33,7 +33,7 @@ $$\ddot{q}_i = \dots$$
 
 ---
 
-## 3. Numerical Implementation: `SciPy` & Compiled `C` Library
+## 3. Numerical Implementation: `SciPy` & Compiled `C` Library (`U1`, `U2`)
 
 ### 3.1 Discretization and Integrator Choice
 *Explain the numerical method used (e.g., 4th-order Runge–Kutta RK4, symplectic Velocity Verlet, or Successive Over-Relaxation SOR in C, cross-validated against `scipy.integrate.solve_ivp` or `scipy.sparse.linalg.spsolve`).*
@@ -59,6 +59,6 @@ $$\ddot{q}_i = \dots$$
 
 ---
 
-## 5. Conclusions
+## 5. Conclusions (`K1`)
 
 *Summarize the physical insights obtained from your symbolic and numerical analysis, verify whether the conservation laws and analytical limits held in the simulation, and note how C acceleration enabled parameter scans or high-resolution calculations.*

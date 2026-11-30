@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Sformułowanie problemu fizycznego i opis teoretyczny
+## 1. Sformułowanie problemu fizycznego i opis teoretyczny (Efekt uczenia się `W1`)
 
 ### 1.1 Opis układu i stopni swobody
 *Opisz badany układ fizyczny, jego geometrię, nałożone więzy $f_k(q, t) = 0$, wybór współrzędnych uogólnionych lub krzywoliniowych $q = (q_1, \dots, q_s)$ oraz parametry fizyczne.*
@@ -22,7 +22,7 @@ $$L(q, \dot{q}, t) = T - V = \dots$$
 
 ---
 
-## 2. Wyprowadzenie symboliczne w `SymPy`
+## 2. Wyprowadzenie symboliczne w `SymPy` (Efekty uczenia się `U1`, `U2`)
 
 ### 2.1 Symboliczne równania ruchu
 *Przedstaw równania Eulera–Lagrange'a $\frac{d}{dt}\frac{\partial L}{\partial \dot{q}_i} - \frac{\partial L}{\partial q_i} = 0$ (lub równania Hamiltona / pola) wyprowadzone za pomocą biblioteki `SymPy`:*
@@ -33,7 +33,7 @@ $$\ddot{q}_i = \dots$$
 
 ---
 
-## 3. Implementacja numeryczna: `SciPy` oraz skompilowana biblioteka `C`
+## 3. Implementacja numeryczna: `SciPy` oraz skompilowana biblioteka `C` (`U1`, `U2`)
 
 ### 3.1 Dyskretyzacja i wybór metody całkowania
 *Wyjaśnij zastosowaną metodę numeryczną (np. metoda Rungego–Kutty 4. rzędu RK4, symplektyczny algorytm Velocity Verlet lub metoda nadrelaksacji SOR w języku C, zweryfikowana względem `scipy.integrate.solve_ivp` lub `scipy.sparse.linalg.spsolve`).*
@@ -59,6 +59,6 @@ $$\ddot{q}_i = \dots$$
 
 ---
 
-## 5. Wnioski
+## 5. Wnioski (`K1`)
 
 *Podsumuj wnioski fizyczne wynikające z analizy symbolicznej i numerycznej, oceń zachowanie całek ruchu i zgodność z przypadkami granicznymi oraz wskaż, w jaki sposób akceleracja w języku C umożliwiła przeprowadzenie skanów parametrów lub obliczeń o wysokiej rozdzielczości.*
