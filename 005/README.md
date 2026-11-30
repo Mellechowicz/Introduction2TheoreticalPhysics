@@ -1,5 +1,9 @@
 # Laboratory Class 005 — The Ising Model II: 2D Phase Transition, Compiled C Monte Carlo (`Metropolis` & `Wolff`), Onsager's Exact Solution & Critical Phenomena
 
+Wersja po polsku dostępna w pliku [`READMEpl.md`](./READMEpl.md).
+
+---
+
 ## 1. Goals of the Class
 
 In Meeting 004 we derived the Ising Hamiltonian from physical systems, solved the 1D chain exactly via the Transfer Matrix (`SymPy`), and analyzed the $d \ge 2$ phase transition using variational Mean-Field Theory (`SciPy`). However, Mean-Field Theory neglects spatial spin fluctuations, predicting $k_B T_c^{\text{MF}}/J = 4$ and critical exponent $\beta_{\text{MF}} = 1/2$ on a 2D square lattice.
