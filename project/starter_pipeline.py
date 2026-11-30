@@ -134,7 +134,9 @@ void integrate_kapitza_rk4(
     }}
 }}
 """
-    c_file = os.path.join(os.path.dirname(__file__), "kapitza_solver.c")
+    build_dir = os.path.join(os.path.dirname(__file__), "build")
+    os.makedirs(build_dir, exist_ok=True)
+    c_file = os.path.join(build_dir, "kapitza_solver.c")
     with open(c_file, "w", encoding="utf-8") as f:
         f.write(c_source)
 

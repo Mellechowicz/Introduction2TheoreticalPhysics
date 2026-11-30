@@ -283,3 +283,4 @@ __marimo__/
 # Generated figures during lab exercises
 *.png
 *.tar.gz
+project/build/
