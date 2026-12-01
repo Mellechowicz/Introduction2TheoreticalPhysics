@@ -1,5 +1,9 @@
 # Projekt indywidualny i raport końcowy — Podstawy fizyki teoretycznej
 
+English version available in [`README.md`](./README.md).
+
+---
+
 ## 1. Informacje ogólne i warunki zaliczenia kursu
 
 Zgodnie z sylabusem przedmiotu (`JCMPS.Ii10.14455.26`), 10-godzinny cykl laboratorium komputerowego kończy się realizacją **indywidualnego projektu oraz przygotowaniem zwięzłego raportu** z rozwiązania **oryginalnego problemu fizycznego** przy użyciu technik obliczeniowych poznanych na spotkaniach 001–005.

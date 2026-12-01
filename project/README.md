@@ -1,5 +1,8 @@
 # Capstone Project & Final Report — Introduction to Theoretical Physics
 
+Wersja po polsku dostępna w pliku [`READMEpl.md`](./READMEpl.md).
+
+---
 
 ## 1. Overview & Course Completion Requirements
 
@@ -58,7 +61,7 @@ You may choose one of the **15 curated topics** below (each goes beyond the in-c
    * Formulate the planar corotating Lagrangian of a test mass in the gravitational field of two massive primaries ($M_1, M_2$), find the 5 Lagrange equilibrium points symbolically/numerically, and use a compiled C RK4 solver to map tadpole and horseshoe orbits around $L_4, L_5$ and verify the **Jacobi integral**.
 4. **Fermi–Pasta–Ulam–Tsingou (FPUT) Nonlinear Chain & Recurrence:**
    * Extend the $N$-particle oscillator chain from Meeting 003 by adding cubic or quartic spring anharmonicity $V = \sum_i \left[\frac{1}{2}k(\Delta x_i)^2 + \frac{1}{3}\alpha(\Delta x_i)^3\right]$. Excite the fundamental normal mode ($n = 1$) in C and track the Fourier mode energies $E_n(t)$ over long times to observe **FPUT recurrence** instead of immediate thermal equipartition!
-5. ** Double Pendulum on a Movable Cart (3-DOF Coupled System):**
+5. **Double Pendulum on a Movable Cart (3-DOF Coupled System):**
    * A double pendulum suspended from a cart of mass $M$ free to slide horizontally without friction. Use `SymPy` (`LagrangesMethod`) to confirm conservation of total horizontal momentum $P_x$, eliminate the cart coordinate or solve the $3\times 3$ mass matrix in C, and compare Poincaré sections for heavy vs. light carts ($M/m \to \infty$ vs. $M/m = 1$).
 
 ### Branch II: Special Relativity & Relativistic Particle Dynamics (Lectures 005–006)
