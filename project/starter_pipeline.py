@@ -245,4 +245,5 @@ def run_capstone_demo(save_path: str = "kapitza_pendulum_report_fig.png") -> Non
 
 if __name__ == "__main__":
     run_capstone_demo()
-    plt.show()
+    if "--no-show" not in sys.argv:
+        plt.show()
