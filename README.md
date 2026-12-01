@@ -101,7 +101,7 @@ Instead of starting directly with low-level C memory management and manual point
 
 To complete the laboratory course, each student selects (or proposes) an **original physical problem** grounded in Classical Mechanics, Special Relativity, or Classical Electrodynamics, solves it using the full computational toolkit learned during the 5 meetings (`SymPy` + `SciPy` + compiled `C` library + `Matplotlib`), and submits a concise, self-contained **Final Report** within one week of the final class.
 
-* Full instructions, grading rubric, and suggested project topics: [`project/README.md`](./project/README.md)
+* Full instructions, grading rubric, and 15 suggested project topics: [`project/README.md`](./project/README.md)
 * Ready-to-use report templates: [`project/report_template_en.md`](./project/report_template_en.md) and [`project/report_template_pl.md`](./project/report_template_pl.md)
 * End-to-end starter code template: [`project/starter_pipeline.py`](./project/starter_pipeline.py)
 
