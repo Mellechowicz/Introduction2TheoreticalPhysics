@@ -55,6 +55,7 @@ Instead of starting directly with low-level C memory management and manual point
 | **003** | [`003/`](./003/README.md) | **Physical Problems I: Constrained Single-Particle Motion & Many Interacting Particles** | Lectures 002–004 (Lagrange multipliers, particle sliding off a sphere, Swinging Atwood Machine, coupled systems) | *(1)* Solving EOM of a single particle with imposed spatial constraints; *(3)* Solving EOMs of many interacting particles ($N$ coupled 2D oscillators) |
 | **004** | [`004/`](./004/README.md) | **Physical Problems II: The Ising Model I — Physical Derivation, Exact 1D Transfer Matrix & Variational Mean-Field Theory** | Lectures 001–003, 009 (Magnetic dipoles in external fields, lattice-gas isomorphism, variational principle $\delta F = 0$, bifurcation & Landau theory) | Deriving the Ising Hamiltonian from dipole electrodynamics & lattice gases (`SymPy`), exact 1D Transfer Matrix solution, and variational Curie–Weiss / Landau mean-field theory (`SciPy` + `Matplotlib`) |
 | **005** | [`005/`](./005/README.md) | **Physical Problems III: The Ising Model II — 2D Phase Transition, Compiled C Monte Carlo (`Metropolis` & `Wolff`), Onsager Solution & Critical Phenomena** | Lectures 002, 003, 009 (Symmetry breaking, statistical ensembles, spatial correlations & field fluctuations) | Solving the 2D Ising Model via high-speed compiled C libraries (`libising_c.so`, $>230\times$ speedup), Metropolis & Wolff cluster algorithms, Onsager's exact $T_c$, and critical exponents ($\beta, \gamma, \nu, \eta$) |
+| **Final** | [`project/`](./project/README.md) | **Capstone Project & Final Report on an Original Physical Problem** | Lectures 001–009 & Lab Modules 001–005 | Independent formulation, symbolic derivation (`SymPy`), high-performance numerical solution (`SciPy` + `C`), visualization (`Matplotlib`), and academic report |
 
 ---
 
@@ -96,7 +97,17 @@ Instead of starting directly with low-level C memory management and manual point
 
 ---
 
-## 5. Workspace Setup (AGH Lab Server `taurus` & Personal Computers)
+## 5. Capstone Project & Final Report ([`project/`](./project/README.md))
+
+To complete the laboratory course, each student selects (or proposes) an **original physical problem** grounded in Classical Mechanics, Special Relativity, or Classical Electrodynamics, solves it using the full computational toolkit learned during the 5 meetings (`SymPy` + `SciPy` + compiled `C` library + `Matplotlib`), and submits a concise, self-contained **Final Report** within one week of the final class.
+
+* Full instructions, grading rubric, and suggested project topics: [`project/README.md`](./project/README.md)
+* Ready-to-use report templates: [`project/report_template_en.md`](./project/report_template_en.md) and [`project/report_template_pl.md`](./project/report_template_pl.md)
+* End-to-end starter code template: [`project/starter_pipeline.py`](./project/starter_pipeline.py)
+
+---
+
+## 6. Workspace Setup (AGH Lab Server `taurus` & Personal Computers)
 
 ### Prerequisites
 * **C Compiler:** `gcc` (supporting C11/C17/C23 and `-shared -fPIC`)

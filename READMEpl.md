@@ -55,6 +55,7 @@ Zamiast rozpoczynać zajęcia od niskopoziomowego zarządzania pamięcią w jęz
 | **003** | [`003/`](./003/READMEpl.md) | **Problemy fizyczne I: Ruch pojedynczej cząstki z więzami oraz układy wielu oddziałujących cząstek** | Wykłady 002–004 (Mnożniki Lagrange'a, cząstka zsuwająca się ze sfery, wahadłowa maszyna Atwooda, układy sprzężone) | *(1)* Rozwiązywanie równania ruchu pojedynczej cząstki z nałożonymi więzami przestrzennymi; *(3)* Rozwiązywanie równań ruchu wielu oddziałujących cząstek ($N$ sprzężonych oscylatorów 2D) |
 | **004** | [`004/`](./004/READMEpl.md) | **Problemy fizyczne II: Model Isinga I — Wyprowadzenie fizyczne, dokładna macierz przejścia 1D oraz wariacyjna teoria średniego pola** | Wykłady 001–003, 009 (Momenty dipolowe w polu zewnętrznym, izomorfizm gazu sieciowego, zasada wariacyjna $\delta F = 0$, bifurkacja i teoria Landaua) | Wyprowadzenie hamiltonianu Isinga z elektrodynamiki dipoli i gazu sieciowego (`SymPy`), dokładne rozwiązanie 1D metodą macierzy przejścia oraz wariacyjna teoria średniego pola Curie–Weissa / Landaua (`SciPy` + `Matplotlib`) |
 | **005** | [`005/`](./005/READMEpl.md) | **Problemy fizyczne III: Model Isinga II — Przejście fazowe 2D, skompilowane biblioteki Monte Carlo w C (`Metropolis` i `Wolff`), rozwiązanie Onsagera i zjawiska krytyczne** | Wykłady 002, 003, 009 (Łamanie symetrii, zespoły statystyczne, korelacje przestrzenne i fluktuacje pola) | Rozwiązanie modelu Isinga 2D za pomocą skompilowanej biblioteki C (`libising_c.so`, $>230\times$ przyspieszenie), algorytm Metropolisa i klastrowy algorytm Wolffa, dokładna temperatura krytyczna Onsagera $T_c$ oraz wykładniki krytyczne ($\beta, \gamma, \nu, \eta$) |
+| **Finał** | [`project/`](./project/READMEpl.md) | **Projekt indywidualny i raport końcowy z oryginalnego problemu fizycznego** | Wykłady 001–009 oraz Laboratoria 001–005 | Samodzielne sformułowanie problemu, wyprowadzenie symboliczne (`SymPy`), szybkie rozwiązanie numeryczne (`SciPy` + `C`), wizualizacja (`Matplotlib`) i raport |
 
 ---
 
@@ -96,7 +97,17 @@ Zamiast rozpoczynać zajęcia od niskopoziomowego zarządzania pamięcią w jęz
 
 ---
 
-## 5. Przygotowanie środowiska pracy (Serwer wydziałowy AGH `taurus` oraz komputery prywatne)
+## 5. Projekt indywidualny i raport końcowy ([`project/`](./project/READMEpl.md))
+
+Warunkiem zaliczenia laboratorium jest rozwiązanie przez każdego studenta **oryginalnego problemu fizycznego** z zakresu mechaniki klasycznej, szczególnej teorii względności lub elektrodynamiki klasycznej przy użyciu poznanych technik (`SymPy` + `SciPy` + skompilowana biblioteka `C` + `Matplotlib`) oraz przygotowanie zwięzłego, samowystarczalnego **Raportu Końcowego** w terminie do jednego tygodnia po ostatnich zajęciach.
+
+* Pełna instrukcja, kryteria oceny oraz 15 propozycji tematów projektowych: [`project/READMEpl.md`](./project/READMEpl.md)
+* Gotowe szablony raportu: [`project/report_template_pl.md`](./project/report_template_pl.md) oraz [`project/report_template_en.md`](./project/report_template_en.md)
+* Szablon kodu startowego łączący wszystkie poznane narzędzia: [`project/starter_pipeline.py`](./project/starter_pipeline.py)
+
+---
+
+## 6. Przygotowanie środowiska pracy (Serwer wydziałowy AGH `taurus` oraz komputery prywatne)
 
 ### Wymagania wstępne
 * **Kompilator C:** `gcc` (z obsługą standardu C11/C17/C23 oraz flag `-shared -fPIC`)
