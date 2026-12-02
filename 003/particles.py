@@ -9,8 +9,8 @@ Demonstrates:
 1. Symbolic SymPy derivation of the 2D spring interaction force from the two-body
    potential V_ij = 1/2 * k * (|r_j - r_i| - l0)^2,
 2. Compiling and calling `solver/particles_solver.c` (`libparticles_solver.so`) via `ctypes`
-   with heterogeneous masses m_i and spring stiffnesses k_i,
-3. Computing exact normal modes and phonon dispersion relation via `scipy.linalg.eigh`,
+   with arbitrary particle masses m_i and spring stiffnesses k_i,
+3. Computing exact normal-mode frequencies and eigenvectors via `scipy.linalg.eigh`,
 4. Plotting 2D particle trajectories, energy conservation T(t) + V(t) = E, and normal modes,
 5. Live Matplotlib `FuncAnimation` via `Animation2D`.
 """
@@ -23,7 +23,6 @@ import sympy as sp
 from scipy.linalg import eigh
 import matplotlib.pyplot as plt
 
-# Add ../002 to sys.path to reuse CSharedLibraryCompiler
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "002")))
 from ccompiler import CSharedLibraryCompiler
 from animation import Animation2D, Vector2D
@@ -93,11 +92,15 @@ def load_particles_library():
     return lib
 
 
-def compute_ring_normal_modes(masses: np.ndarray, k_bonds: np.ndarray) -> np.ndarray:
+def compute_ring_normal_modes(
+    masses: np.ndarray,
+    k_bonds: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
     """
-    Computes the 1D circumferential normal-mode angular frequencies omega_n
-    of a closed ring of N masses m_i connected by springs k_i by solving the
-    generalized eigenvalue problem K * u = omega^2 * M * u with `scipy.linalg.eigh`.
+    Computes the 1D circumferential normal-mode angular frequencies `omegas` (length N,
+    sorted ascending) and spatial mode matrix `eigvecs` (shape N x N, where column `n`
+    is the displacement profile of mode `n`) by solving `K * u = omega^2 * M * u`
+    with `scipy.linalg.eigh`.
     """
     N = len(masses)
     K_mat = np.zeros((N, N), dtype=np.float64)
@@ -110,12 +113,12 @@ def compute_ring_normal_modes(masses: np.ndarray, k_bonds: np.ndarray) -> np.nda
         K_mat[j, i] -= k_val
 
     M_mat = np.diag(masses)
-    eigvals, _ = eigh(K_mat, M_mat)
-    return np.sqrt(np.maximum(eigvals, 0.0))
+    eigvals, eigvecs = eigh(K_mat, M_mat)
+    omegas = np.sqrt(np.maximum(eigvals, 0.0))
+    return omegas, eigvecs
 
 
 def main() -> None:
-    # Parse optional particle count from command line (ignoring flags like --no-show)
     pos_args = [a for a in sys.argv[1:] if not a.startswith("-")]
     n_particles = int(pos_args[0]) if pos_args else 12
     n_particles = max(3, min(n_particles, 256))
@@ -128,15 +131,12 @@ def main() -> None:
     dt = 0.005
     n_steps = 4000
 
-    # Equilibrium chord length between adjacent particles on circle of radius R0
     chord_l0 = 2.0 * R0 * np.sin(np.pi / n_particles)
 
-    # Support heterogeneous masses m_i and spring constants k_i (Task 4 from old repo)
     masses = np.ones(n_particles, dtype=np.float64)
     k_bonds = np.full(n_particles, 12.0, dtype=np.float64)
     l0_bonds = np.full(n_particles, chord_l0, dtype=np.float64)
 
-    # Initial condition: excite a standing radial + tangential wave around the ring
     angles = np.linspace(0.0, 2.0 * np.pi, n_particles, endpoint=False)
     r_init = R0 * (1.0 + 0.14 * np.cos(3.0 * angles))
     dtheta_init = 0.08 * np.sin(2.0 * angles)
@@ -180,14 +180,11 @@ def main() -> None:
     print(f"\n[Coupled Ring] Simulated N = {n_particles} particles for {n_steps} steps (t = {n_steps * dt:.1f} s)")
     print(f"[Coupled Ring] Max relative energy error (Velocity Verlet in C): {rel_drift:.3e}")
 
-    # Normal modes analysis
-    omega_num = compute_ring_normal_modes(masses, k_bonds)
+    omega_num, _ = compute_ring_normal_modes(masses, k_bonds)
 
-    # Generate 3-panel summary figure
     t_grid = np.linspace(0.0, n_steps * dt, n_steps + 1)
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), constrained_layout=True)
 
-    # Panel 1: 2D trajectories and initial/final ring configuration
     for i in range(n_particles):
         axes[0].plot(traj_x[:, i], traj_y[:, i], lw=1.0, alpha=0.7)
     axes[0].plot(
@@ -213,7 +210,6 @@ def main() -> None:
     axes[0].grid(True, alpha=0.3)
     axes[0].legend(loc="upper right", fontsize=8.5)
 
-    # Panel 2: Kinetic, Potential, and Total Energy vs time
     axes[1].plot(t_grid, T_hist, color="#1f77b4", lw=1.5, label=r"Kinetic Energy $T(t)$")
     axes[1].plot(t_grid, V_hist, color="#ff7f0e", lw=1.5, label=r"Potential Energy $V(t)$")
     axes[1].plot(t_grid, E_tot, "k-", lw=2.0, label=rf"Total $E = T + V$ ($\Delta E/E_0 = {rel_drift:.1e}$)")
@@ -223,7 +219,6 @@ def main() -> None:
     axes[1].grid(True, alpha=0.3)
     axes[1].legend(loc="center right", fontsize=8.5)
 
-    # Panel 3: Phonon / Normal Mode Eigenfrequencies
     mode_indices = np.arange(n_particles)
     q_analytical = np.linspace(0, np.pi, 200)
     omega_theory = 2.0 * np.sqrt(k_bonds[0] / masses[0]) * np.sin(q_analytical / 2.0)
@@ -234,7 +229,6 @@ def main() -> None:
         lw=1.8,
         label=r"Analytical $\omega(q) = 2\sqrt{k/m}\sin(q/2)$",
     )
-    # Map sorted eigenfrequencies to wavevectors q_n
     q_discrete = np.sort(2.0 * np.pi * np.minimum(mode_indices, n_particles - mode_indices) / n_particles)
     axes[2].scatter(q_discrete, omega_num, color="crimson", s=55, zorder=5, label="Numerical modes (scipy.linalg.eigh)")
     axes[2].set_xlabel(r"Wavevector $q_n = 2\pi n / N$ [rad]", fontsize=11)
