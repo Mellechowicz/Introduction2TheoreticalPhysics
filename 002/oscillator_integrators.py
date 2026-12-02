@@ -28,8 +28,20 @@ def load_solver_library():
     lib_path = compiler.compile()
     lib = cdll.LoadLibrary(lib_path)
 
+    # Every 1D integrator in solver.c expects contiguous float64 output arrays
+    # of length (n_steps + 1): index 0 holds the initial state, index n_steps holds t_max.
     f64_ptr = np.ctypeslib.ndpointer(dtype=np.float64, ndim=1, flags="C_CONTIGUOUS")
-    sig_1d = [c_double, c_double, c_double, c_double, c_double, c_double, c_int, f64_ptr, f64_ptr]
+    sig_1d = [
+        c_double,  # x0
+        c_double,  # v0
+        c_double,  # k
+        c_double,  # m
+        c_double,  # alpha (Duffing anharmonicity)
+        c_double,  # dt
+        c_int,     # n_steps
+        f64_ptr,   # x_out (length n_steps + 1)
+        f64_ptr,   # v_out (length n_steps + 1)
+    ]
 
     for fn_name in ("integrate_euler_1d", "integrate_verlet_1d", "integrate_rk4_1d"):
         fn = getattr(lib, fn_name)
@@ -37,6 +49,46 @@ def load_solver_library():
         fn.restype = None
 
     return lib
+
+
+def simulate_1d_oscillator_c(
+    lib,
+    method: str,
+    x0: float,
+    v0: float,
+    k: float,
+    m: float,
+    alpha: float,
+    dt: float,
+    n_steps: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Convenience wrapper around the compiled C 1D integrators (`euler`, `verlet`, `rk4`).
+    Allocates contiguous float64 NumPy buffers of length (n_steps + 1) and runs C in one call.
+    """
+    fn_map = {
+        "euler": lib.integrate_euler_1d,
+        "verlet": lib.integrate_verlet_1d,
+        "rk4": lib.integrate_rk4_1d,
+    }
+    if method not in fn_map:
+        raise ValueError(f"Unknown method '{method}'. Choose from {list(fn_map)}.")
+
+    x_out = np.zeros(n_steps + 1, dtype=np.float64)
+    v_out = np.zeros(n_steps + 1, dtype=np.float64)
+    fn_map[method](x0, v0, k, m, alpha, dt, n_steps, x_out, v_out)
+    return x_out, v_out
+
+
+def total_energy_1d(
+    x: np.ndarray,
+    v: np.ndarray,
+    k: float = 1.0,
+    m: float = 1.0,
+    alpha: float = 0.0,
+) -> np.ndarray:
+    """Total mechanical energy E = 1/2 m v^2 + 1/2 k x^2 + 1/4 m alpha x^4."""
+    return 0.5 * m * v**2 + 0.5 * k * x**2 + 0.25 * m * alpha * x**4
 
 
 def run_oscillator_comparison(save_path: str = "oscillator_stability.png") -> None:
@@ -49,25 +101,14 @@ def run_oscillator_comparison(save_path: str = "oscillator_stability.png") -> No
     n_steps = 2500  # t_max = 100 s (~16 periods)
     t_grid = np.linspace(0.0, n_steps * dt, n_steps + 1)
 
-    def total_energy(x: np.ndarray, v: np.ndarray) -> np.ndarray:
-        return 0.5 * m * v**2 + 0.5 * k * x**2 + 0.25 * m * alpha * x**4
+    E0 = float(total_energy_1d(np.array([x0]), np.array([v0]), k, m, alpha)[0])
 
-    E0 = float(total_energy(np.array([x0]), np.array([v0]))[0])
+    # Call compiled C functions via our clean wrapper
+    x_euler, v_euler = simulate_1d_oscillator_c(lib, "euler", x0, v0, k, m, alpha, dt, n_steps)
+    x_verlet, v_verlet = simulate_1d_oscillator_c(lib, "verlet", x0, v0, k, m, alpha, dt, n_steps)
+    x_rk4, v_rk4 = simulate_1d_oscillator_c(lib, "rk4", x0, v0, k, m, alpha, dt, n_steps)
 
-    # Allocate NumPy output buffers for C functions
-    x_euler = np.zeros(n_steps + 1, dtype=np.float64)
-    v_euler = np.zeros(n_steps + 1, dtype=np.float64)
-    x_verlet = np.zeros(n_steps + 1, dtype=np.float64)
-    v_verlet = np.zeros(n_steps + 1, dtype=np.float64)
-    x_rk4 = np.zeros(n_steps + 1, dtype=np.float64)
-    v_rk4 = np.zeros(n_steps + 1, dtype=np.float64)
-
-    # Call compiled C functions
-    lib.integrate_euler_1d(x0, v0, k, m, alpha, dt, n_steps, x_euler, v_euler)
-    lib.integrate_verlet_1d(x0, v0, k, m, alpha, dt, n_steps, x_verlet, v_verlet)
-    lib.integrate_rk4_1d(x0, v0, k, m, alpha, dt, n_steps, x_rk4, v_rk4)
-
-    # Call scipy.integrate.solve_ivp (RK45)
+    # Call scipy.integrate.solve_ivp (RK45) for reference
     def osc_rhs(t: float, y: np.ndarray) -> list[float]:
         return [y[1], -(k / m) * y[0] - alpha * y[0] ** 3]
 
@@ -81,11 +122,11 @@ def run_oscillator_comparison(save_path: str = "oscillator_stability.png") -> No
         atol=1e-10,
     )
 
-    # Compute relative energy drifts
-    err_euler = np.abs(total_energy(x_euler, v_euler) - E0) / E0
-    err_verlet = np.abs(total_energy(x_verlet, v_verlet) - E0) / E0
-    err_rk4 = np.abs(total_energy(x_rk4, v_rk4) - E0) / E0
-    err_scipy = np.abs(total_energy(sol_scipy.y[0], sol_scipy.y[1]) - E0) / E0
+    # Compute relative energy errors |E(t) - E0| / E0
+    err_euler = np.abs(total_energy_1d(x_euler, v_euler, k, m, alpha) - E0) / E0
+    err_verlet = np.abs(total_energy_1d(x_verlet, v_verlet, k, m, alpha) - E0) / E0
+    err_rk4 = np.abs(total_energy_1d(x_rk4, v_rk4, k, m, alpha) - E0) / E0
+    err_scipy = np.abs(total_energy_1d(sol_scipy.y[0], sol_scipy.y[1], k, m, alpha) - E0) / E0
 
     print(f"[Oscillator] Final relative energy error at t = {t_grid[-1]:.1f} s (dt = {dt}):")
     print(f"  Explicit Euler (C)   : {err_euler[-1]:.3e} (UNSTABLE - spirals outward)")
@@ -96,7 +137,6 @@ def run_oscillator_comparison(save_path: str = "oscillator_stability.png") -> No
     # Plot Phase Space and Energy Drift
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5), constrained_layout=True)
 
-    # Show first 500 steps of Euler so it fits on phase plot
     n_show = 500
     ax1.plot(x_euler[:n_show], v_euler[:n_show], "r--", lw=1.2, alpha=0.8, label="Explicit Euler (C, first 20 s)")
     ax1.plot(x_verlet, v_verlet, color="#1f77b4", lw=2.0, label="Velocity Verlet (C)")

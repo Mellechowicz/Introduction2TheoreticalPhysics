@@ -23,16 +23,16 @@ class LagrangianToC:
     Translates a symbolic SymPy Lagrangian L(q, q_dot) into both:
       - a Python/NumPy callable for `scipy.integrate.solve_ivp`, and
       - high-performance C code (`eval_rhs` + `integrate_rk4`).
+
+    IMPORTANT CONVENTION:
+      Constant physical parameters (e.g. g, l1, l2, m1, m2) are automatically
+      sorted ALPHABETICALLY by symbol name in `self.constants`, and C functions
+      read `params[i]` in that exact alphabetical order!
     """
 
     scalar_type: str = "double"
 
     def __init__(self, L: sp.Expr, q: Sequence[sp.Expr]) -> None:
-        """
-        Args:
-            L (sympy.Expr): The Lagrangian expression (L = T - V).
-            q (Sequence[sympy.Expr]): Generalized coordinates created with `dynamicsymbols`.
-        """
         self.L = L
         self.q = list(q)
         self.n_dof = len(self.q)
@@ -118,7 +118,7 @@ class LagrangianToC:
                 f"void {func_name}(const {t_type}* y, {t_type}* dydt, {t_type} t) {{"
             )
             lines.append("    (void)t;")
-            for idx, c in enumerate(self.constants):
+            for c in self.constants:
                 val = (
                     param_defaults[c.name]
                     if (param_defaults and c.name in param_defaults)
@@ -147,11 +147,8 @@ class LagrangianToC:
 
     def generate_c_solver_source(self, func_prefix: str = "system") -> str:
         """
-        Generates a complete C source file containing:
-          1. `<math.h>` and `<stddef.h>` headers,
-          2. `{func_prefix}_rhs(y, dydt, t, params)`,
-          3. `{func_prefix}_integrate_rk4(y0, dt, n_steps, params, traj_out)`
-             which performs the entire RK4 trajectory loop in C without heap allocations.
+        Generates a complete C source file containing `{func_prefix}_rhs` and
+        `{func_prefix}_integrate_rk4` without heap allocations.
         """
         t_type = self.scalar_type
         n_state = 2 * self.n_dof
@@ -215,14 +212,13 @@ void {func_prefix}_integrate_rk4(
 
 
 if __name__ == "__main__":
-    # --- Demonstration: Simple Pendulum & Double Pendulum (Lecture 001, Ex. 1 & 3) ---
     print("--- 1. Generating C Code for Simple Pendulum ---")
     theta = dynamicsymbols("theta")
     m, g, l = sp.symbols("m g l", positive=True)
     L_pend = sp.Rational(1, 2) * m * (l * theta.diff()) ** 2 + m * g * l * sp.cos(theta)
 
     gen_pend = LagrangianToC(L_pend, [theta])
-    print("Detected parameters:", gen_pend.constants)
+    print("Alphabetical C params[] mapping:", [f"params[{i}]={c}" for i, c in enumerate(gen_pend.constants)])
     print(gen_pend.generate_c_function("pendulum_rhs"))
 
     print("\n--- 2. Generating C Code for Plane Double Pendulum (Lecture 001, Ex. 3) ---")
@@ -243,5 +239,5 @@ if __name__ == "__main__":
     L_dp = T_dp - V_dp
 
     gen_dp = LagrangianToC(L_dp, [q1, q2])
-    print("Detected parameters:", gen_dp.constants)
+    print("Alphabetical C params[] mapping:", [f"params[{i}]={c}" for i, c in enumerate(gen_dp.constants)])
     print(gen_dp.generate_c_function("double_pendulum_rhs"))
