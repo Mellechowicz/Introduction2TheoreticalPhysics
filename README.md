@@ -37,11 +37,11 @@ Instead of starting directly with low-level C memory management and manual point
          ┌───────┴───────┐
          ▼               ▼
 [3a. SciPy Prototyping] [3b. Compiled C Library (gcc -O3 -shared -fPIC + ctypes)]
-  solve_ivp / sparse      50x–150x speedup for long trajectories, N-body & PDEs
+  solve_ivp / eigh        50x–150x speedup for long trajectories, ensembles & N-body
          └───────┬───────┘
                  ▼
 [4. Physical Analysis & Visualization in Matplotlib]
-  Phase portraits, Poincaré sections, 3D trajectories, vector fields & animations
+  Phase portraits, Poincaré sections, 3D trajectories, Lorentz boosts & animations
 ```
 
 ---
@@ -51,7 +51,7 @@ Instead of starting directly with low-level C memory management and manual point
 | Meeting | Directory | Title & Core Focus | Lecture Alignment | Syllabus Laboratory Topic Covered |
 | :---: | :--- | :--- | :--- | :--- |
 | **001** | [`001/`](./001/README.md) | **Symbolic Theoretical Physics & Phase-Space Visualization (`SymPy` + `Matplotlib`)** | Lectures 001–003 (Euler–Lagrange eqs., simple pendulum, bead on a rotating hoop, Legendre transform, phase portraits) | Analytical/symbolic derivation of EOMs, effective potentials, bifurcation analysis, and phase portraits |
-| **002** | [`002/`](./002/README.md) | **Numerical Integration (`SciPy`) & Accelerating Calculations with Compiled C Libraries (`gcc` + `ctypes`)** | Lectures 001, 003, 004 (Double pendulum, Hamilton's eqs., energy conservation, chaos & Poincaré sections) | Bridging `SymPy` (`ccode` / `LagrangesMethod`) with `scipy.integrate.solve_ivp` and compiled C shared libraries (`libsolver.so`) |
+| **002** | [`002/`](./002/README.md) | **Numerical Integration (`SciPy`) & Accelerating Calculations with Compiled C Libraries (`gcc` + `ctypes`)** | Lectures 001, 003, 004 (Double pendulum, Hamilton's eqs., Liouville's theorem, chaos & Poincaré sections) | Bridging `SymPy` (`ccode` / `LagrangesMethod`) with `scipy.integrate.solve_ivp` and compiled C shared libraries (`libsolver.so`); 2 focused student problems |
 
 ---
 
@@ -64,11 +64,11 @@ Instead of starting directly with low-level C memory management and manual point
   2. *Bead on a Rotating Hoop* (Lecture 001 Ex. 2): Symbolic derivation of the effective potential $V_{\text{eff}}(\theta)$, critical angular velocity $\omega_c = \sqrt{g/R}$, and pitchfork bifurcation of equilibria.
   3. *Particle on a Sphere & Atwood Machine* (Lectures 002–004): Symbolic treatment of holonomic constraints with Lagrange multipliers $\lambda$ and canonical Poisson brackets $\{q_i, p_j\} = \delta_{ij}$.
 
-### Meeting 2: [`002/README.md`](./002/README.md) — `SciPy` and Compiling C Libraries for Python
-* **Goals:** Master numerical ODE integration with `scipy.integrate.solve_ivp` (`RK45`, `DOP853`, event detection), understand why pure Python loops and callback overhead limit performance, automatically generate C code from `SymPy` (`sympy.physics.mechanics.LagrangesMethod` + `ccode`), compile shared libraries (`.so`) using `gcc -O3 -shared -fPIC`, and invoke them from Python via `ctypes` (`np.ctypeslib.ndpointer`) for a **50x–150x speedup**.
-* **Physics Examples from Lectures:**
-  1. *Harmonic & Anharmonic Oscillator*: Stability comparison of explicit Euler, symplectic Velocity Verlet, 4th-order Runge–Kutta (RK4) in C, and adaptive `solve_ivp`.
-  2. *Plane Double Pendulum & Poincaré Sections* (Lecture 001 Ex. 3 & Lecture 003 Slide 16): Automated symbolic-to-C pipeline for the strongly coupled $2\times 2$ mass matrix $\mathbf{M}(\mathbf{q})\ddot{\mathbf{q}} = \mathbf{F}(\mathbf{q}, \dot{\mathbf{q}})$, wall-clock benchmark (`SciPy` vs. compiled C RK4), energy conservation verification, and generating a Poincaré section $(\theta_2, p_2)$ at $\theta_1 = 0, \dot{\theta}_1 > 0$ contrasting quasi-periodic and chaotic regimes.
+### Meeting 2: [`002/README.md`](./002/README.md) — `SciPy` and Compiling C Libraries for Python (2 Explicit Problems)
+* **Goals:** Master numerical ODE integration with `scipy.integrate.solve_ivp` (`RK45`, `DOP853`), compile C source files into shared libraries (`.so`) using `gcc -O3 -shared -fPIC`, pass contiguous `float64` `NumPy` arrays directly to C pointers via `ctypes` (`50x–150x` speedup), and follow an explicit `ctypes` troubleshooting guide.
+* **Physics Examples & 2 Student Problems:**
+  1. *Harmonic & Quartic Duffing Oscillator*: Stability comparison of Explicit Euler, symplectic Velocity Verlet, and RK4 in C (`simulate_1d_oscillator_c`), plus **Problem 1** verifying $\mathcal{O}(\Delta t^2)$ vs. $\mathcal{O}(\Delta t^4)$ energy-error scaling.
+  2. *Plane Double Pendulum & Poincaré Sections* (Lecture 001 Ex. 3 & Lecture 003 Slide 16): Automated `SymPy`-to-C pipeline, `SciPy` vs. C benchmark, regular/chaotic Poincaré sections, plus **Problem 2** measuring trajectory divergence ("butterfly effect") and the maximal Lyapunov exponent.
 
 ---
 
@@ -91,9 +91,9 @@ However, the Debian packages `python3-venv` (`ensurepip`) and `python3-pip` are 
 Use one of the **three verified solutions** below on `taurus`:
 
 #### Solution 1: Run Directly with System `python3` (No Virtual Environment Needed)
-Because all four required libraries (`numpy`, `scipy`, `sympy`, `matplotlib`) are installed globally on `taurus`, you can run every script in `001/`–`005/` and `project/` directly:
+Because all four required libraries (`numpy`, `scipy`, `sympy`, `matplotlib`) are installed globally on `taurus`, you can run every script directly:
 ```bash
-python3 001/phase_portraits.py
+python3 001/phase_portraits.py --no-show
 ```
 
 #### Solution 2 (Recommended Virtual Environment): Install `uv` Locally in User-Space (`~/.local/bin`)
