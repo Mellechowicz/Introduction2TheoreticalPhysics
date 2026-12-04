@@ -5,28 +5,47 @@ Demonstrates the three physical regimes from Lecture 009, Slide 10 for E perpend
   1. E < c*B (B^2 - E^2/c^2 > 0): Bounded cycloid E x B drift at v_d = (E x B) / B^2,
   2. E = c*B (B^2 - E^2/c^2 = 0): Null / light-like threshold,
   3. E > c*B (B^2 - E^2/c^2 < 0): Unbounded relativistic electric acceleration (|v| -> c).
+
+Also provides helper functions `integrate_crossed_fields_scipy(..., v0=...)` and
+`lorentz_boost_trajectory_x(...)` used directly in Problems 1 and 2.
 """
 
 import sys
+from typing import Sequence
 import numpy as np
 from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 
+def velocity_to_momentum(v0: Sequence[float] | np.ndarray, m: float = 1.0, c: float = 1.0) -> np.ndarray:
+    """Converts initial 3D velocity `v0` (|v0| < c) into relativistic momentum p0 = gamma * m * v0."""
+    v_arr = np.asarray(v0, dtype=float)
+    v_sq = float(np.dot(v_arr, v_arr))
+    if v_sq >= c**2:
+        raise ValueError(f"Initial speed |v0| = {np.sqrt(v_sq):.4f} must be strictly below c = {c}!")
+    gamma0 = 1.0 / np.sqrt(1.0 - v_sq / c**2)
+    return gamma0 * m * v_arr
+
+
 def integrate_crossed_fields_scipy(
-    r0: np.ndarray,
-    p0: np.ndarray,
-    E_vec: np.ndarray,
-    B_vec: np.ndarray,
+    r0: Sequence[float] | np.ndarray = (0.0, 0.0, 0.0),
+    v0: Sequence[float] | np.ndarray = (0.0, 0.0, 0.0),
+    E_vec: Sequence[float] | np.ndarray = (0.0, 0.45, 0.0),
+    B_vec: Sequence[float] | np.ndarray = (0.0, 0.0, 1.0),
     t_max: float = 30.0,
     n_eval: int = 2000,
     q: float = 1.0,
     m: float = 1.0,
     c: float = 1.0,
 ) -> dict:
-    """Integrates relativistic particle motion in uniform E and B fields with DOP853."""
+    """
+    Integrates 3D relativistic motion dr/dt = p/(m*gamma), dp/dt = q*(E + v x B)
+    starting from position `r0` and 3D velocity `v0` (|v0| < c) using SciPy DOP853.
+    Returns dictionary with keys: `"t"`, `"r"`, `"v"`, `"p"`, `"gamma"`.
+    """
     E_arr = np.asarray(E_vec, dtype=float)
     B_arr = np.asarray(B_vec, dtype=float)
+    p0_arr = velocity_to_momentum(v0, m=m, c=c)
 
     def lorentz_rhs(t: float, state: np.ndarray) -> np.ndarray:
         p = state[3:6]
@@ -35,7 +54,7 @@ def integrate_crossed_fields_scipy(
         dp_dt = q * (E_arr + np.cross(v, B_arr))
         return np.concatenate([v, dp_dt])
 
-    y0 = np.concatenate([np.asarray(r0, dtype=float), np.asarray(p0, dtype=float)])
+    y0 = np.concatenate([np.asarray(r0, dtype=float), p0_arr])
     t_eval = np.linspace(0.0, t_max, n_eval)
     sol = solve_ivp(
         lorentz_rhs,
@@ -53,6 +72,29 @@ def integrate_crossed_fields_scipy(
     return {"t": sol.t, "r": r, "p": p, "v": v, "gamma": gamma}
 
 
+def lorentz_boost_trajectory_x(
+    t: np.ndarray,
+    r: np.ndarray,
+    beta: float,
+    c: float = 1.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Applies a Lorentz boost along +x with dimensionless velocity `beta = V / c` (|beta| < 1)
+    to world-line coordinates (t, r = [x, y, z]) (Lecture 005 Slide 12 & Lecture 006 Slide 3):
+      c * t' = gamma_B * (c * t - beta * x)
+      x'     = gamma_B * (x - beta * c * t)
+      y' = y,  z' = z.
+    Returns `(t_prime, r_prime)`.
+    """
+    if abs(beta) >= 1.0:
+        raise ValueError("Lorentz boost requires |beta| < 1.")
+    gamma_B = 1.0 / np.sqrt(1.0 - beta**2)
+    t_prime = gamma_B * (t - (beta / c) * r[:, 0])
+    r_prime = r.copy()
+    r_prime[:, 0] = gamma_B * (r[:, 0] - beta * c * t)
+    return t_prime, r_prime
+
+
 def run_three_regimes_demo(save_path: str = "crossed_fields_regimes.png") -> None:
     q, m, c, Bz = 1.0, 1.0, 1.0, 1.0
     regimes = [
@@ -66,8 +108,8 @@ def run_three_regimes_demo(save_path: str = "crossed_fields_regimes.png") -> Non
 
     for Ey, label, col in regimes:
         res = integrate_crossed_fields_scipy(
-            r0=np.zeros(3),
-            p0=np.zeros(3),
+            r0=[0.0, 0.0, 0.0],
+            v0=[0.0, 0.0, 0.0],
             E_vec=[0.0, Ey, 0.0],
             B_vec=[0.0, 0.0, Bz],
             t_max=26.0,
@@ -98,7 +140,6 @@ def run_three_regimes_demo(save_path: str = "crossed_fields_regimes.png") -> Non
     axes[1].grid(True, alpha=0.3)
     axes[1].legend(loc="lower right", fontsize=8.5)
 
-    # Panel 3: Verify conservation of Noether invariants H and P_x for E_y = 0.45
     assert drift_res is not None
     Ey_d, res_d = drift_res
     H_tot = res_d["gamma"] * m * c**2 - q * Ey_d * res_d["r"][:, 1]
@@ -108,7 +149,7 @@ def run_three_regimes_demo(save_path: str = "crossed_fields_regimes.png") -> Non
 
     print("=== Crossed E and B Fields (SciPy DOP853 Verification) ===")
     print(f"  Drift regime Ey/(c*Bz) = {Ey_d:.2f}:")
-    print(f"    Theoretical drift speed Ey/Bz = {Ey_d / Bz:.4f}")
+    print(f"    Theoretical drift speed Ey/Bz         = {Ey_d / Bz:.4f}")
     print(f"    Max energy error |H(t) - H(0)|        = {np.max(err_H):.3e}")
     print(f"    Max canonical P_x error |Px(t)-Px(0)| = {np.max(err_Px):.3e}")
 
