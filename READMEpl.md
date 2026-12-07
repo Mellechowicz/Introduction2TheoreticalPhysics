@@ -37,11 +37,11 @@ Zamiast rozpoczynać zajęcia od niskopoziomowego zarządzania pamięcią w jęz
          ┌───────┴───────┐
          ▼               ▼
 [3a. Prototyp w SciPy]   [3b. Skompilowana biblioteka C (gcc -O3 -shared -fPIC + ctypes)]
-  solve_ivp / sparse       50x–150x przyspieszenie dla długich trajektorii, układów N ciał i PDE
+  solve_ivp / eigh         50x–150x przyspieszenie dla długich trajektorii, wiązek i N ciał
          └───────┬───────┘
                  ▼
 [4. Analiza fizyczna i wizualizacja w Matplotlib]
-  Portrety fazowe, przekroje Poincarégo, trajektorie 3D, pola wektorowe i animacje
+  Portrety fazowe, przekroje Poincarégo, trajektorie 3D, transformacje Lorentza i animacje
 ```
 
 ---
@@ -51,59 +51,56 @@ Zamiast rozpoczynać zajęcia od niskopoziomowego zarządzania pamięcią w jęz
 | Spotkanie | Katalog | Tytuł i główny temat | Powiązanie z wykładami | Zagadnienie z sylabusa realizowane na zajęciach |
 | :---: | :--- | :--- | :--- | :--- |
 | **001** | [`001/`](./001/READMEpl.md) | **Obliczenia symboliczne i wizualizacja przestrzeni fazowej (`SymPy` + `Matplotlib`)** | Wykłady 001–003 (Równania Eulera–Lagrange'a, wahadło matematyczne, koralik na obracającej się obręczy, transformacja Legendre'a, portrety fazowe) | Analityczne/symboliczne wyprowadzanie równań ruchu, potencjały efektywne, analiza bifurkacji i portrety fazowe |
-| **002** | [`002/`](./002/READMEpl.md) | **Całkowanie numeryczne (`SciPy`) oraz kompilacja i użycie bibliotek C w Pythonie (`gcc` + `ctypes`)** | Wykłady 001, 003, 004 (Wahadło podwójne, równania Hamiltona, zachowanie energii, chaos i przekroje Poincarégo) | Łączenie `SymPy` (`ccode` / `LagrangesMethod`) z `scipy.integrate.solve_ivp` oraz kompilacją bibliotek współdzielonych C (`libsolver.so`) |
-| **003** | [`003/`](./003/READMEpl.md) | **Problemy fizyczne I: Ruch pojedynczej cząstki z więzami oraz układy wielu oddziałujących cząstek** | Wykłady 002–004 (Mnożniki Lagrange'a, cząstka zsuwająca się ze sfery, wahadłowa maszyna Atwooda, układy sprzężone) | *(1)* Rozwiązywanie równania ruchu pojedynczej cząstki z nałożonymi więzami przestrzennymi; *(3)* Rozwiązywanie równań ruchu wielu oddziałujących cząstek ($N$ sprzężonych oscylatorów 2D) |
-| **004** | [`004/`](./004/READMEpl.md) | **Problemy fizyczne II: Model Isinga I — Wyprowadzenie fizyczne, dokładna macierz przejścia 1D oraz wariacyjna teoria średniego pola** | Wykłady 001–003, 009 (Momenty dipolowe w polu zewnętrznym, izomorfizm gazu sieciowego, zasada wariacyjna $\delta F = 0$, bifurkacja i teoria Landaua) | Wyprowadzenie hamiltonianu Isinga z elektrodynamiki dipoli i gazu sieciowego (`SymPy`), dokładne rozwiązanie 1D metodą macierzy przejścia oraz wariacyjna teoria średniego pola Curie–Weissa / Landaua (`SciPy` + `Matplotlib`) |
-| **005** | [`005/`](./005/READMEpl.md) | **Problemy fizyczne III: Model Isinga II — Przejście fazowe 2D, skompilowane biblioteki Monte Carlo w C (`Metropolis` i `Wolff`), rozwiązanie Onsagera i zjawiska krytyczne** | Wykłady 002, 003, 009 (Łamanie symetrii, zespoły statystyczne, korelacje przestrzenne i fluktuacje pola) | Rozwiązanie modelu Isinga 2D za pomocą skompilowanej biblioteki C (`libising_c.so`, $>230\times$ przyspieszenie), algorytm Metropolisa i klastrowy algorytm Wolffa, dokładna temperatura krytyczna Onsagera $T_c$ oraz wykładniki krytyczne ($\beta, \gamma, \nu, \eta$) |
-| **Finał** | [`project/`](./project/READMEpl.md) | **Projekt indywidualny i raport końcowy z oryginalnego problemu fizycznego** | Wykłady 001–009 oraz Laboratoria 001–005 | Samodzielne sformułowanie problemu, wyprowadzenie symboliczne (`SymPy`), szybkie rozwiązanie numeryczne (`SciPy` + `C`), wizualizacja (`Matplotlib`) i raport |
+| **002** | [`002/`](./002/READMEpl.md) | **Całkowanie numeryczne (`SciPy`) oraz kompilacja i użycie bibliotek C w Pythonie (`gcc` + `ctypes`)** | Wykłady 001, 003, 004 (Wahadło podwójne, równania Hamiltona, twierdzenie Liouville'a, chaos i przekroje Poincarégo) | Łączenie `SymPy` (`ccode` / `LagrangesMethod`) z `scipy.integrate.solve_ivp` oraz kompilacją bibliotek współdzielonych C (`libsolver.so`); 2 zadania studenckie |
+| **003** | [`003/`](./003/READMEpl.md) | **Problemy fizyczne I: Ruch pojedynczej cząstki z więzami oraz układy wielu oddziałujących cząstek** | Wykłady 002–004 (Mnożniki Lagrange'a, cząstka zsuwająca się ze sfery, wahadłowa maszyna Atwooda, układy sprzężone) | *(1)* Rozwiązywanie równania ruchu pojedynczej cząstki z więzami przestrzennymi; *(3)* Rozwiązywanie równań ruchu wielu oddziałujących cząstek ($N$ sprzężonych oscylatorów 2D); 2 zadania studenckie |
+| **004** | [`004/`](./004/READMEpl.md) | **Problemy fizyczne II: Cząstka naładowana w skrzyżowanych polach E i B (Cz. I) — Tensor pola, transformacje Lorentza i filtr Wiena** | Wykłady 006 i 009 (Działanie relatywistyczne, tensor pola $F^{\mu\nu}$, niezmienniki $B^2 - E^2/c^2$, $\mathbf{E}\cdot\mathbf{B}$, pchnięcie Lorentza i dryf $\mathbf{E}\times\mathbf{B}$) | *(2)* Relatywistyczna cząstka naładowana w polach zewnętrznych (`SymPy` + `SciPy`), filtr prędkości Wiena i układ czystego pola magnetycznego $S^\prime$; 2 zadania studenckie |
+| **005** | [`005/`](./005/READMEpl.md) | **Problemy fizyczne III: Cząstka naładowana w skrzyżowanych polach E i B (Cz. II) — Relatywistyczny algorytm Borisa w C, próg uwięzienia i dryf $\nabla B$** | Wykłady 003, 006 i 009 (Twierdzenie Liouville'a, relatywistyczna siła Lorentza, próg $E = cB$ oraz dryf w niejednorodnym polu magnetycznym) | *(2)* Szybkie symulacje 3D i wiązek cząstek w skompilowanej bibliotece C (`liblorentz_pusher.so`, 60x–140x szybciej), załamanie izolacji magnetycznej w silnikach Halla/magnetronach i separacja ładunków przez $\nabla B$; 2 zadania studenckie |
+| **Finał** | [`project/`](./project/READMEpl.md) | **Projekt indywidualny i raport końcowy z oryginalnego problemu fizycznego** | Wykłady 001–010 oraz Moduły 001–005 | Samodzielne sformułowanie modelu, wyprowadzenie symboliczne (`SymPy`), szybkie rozwiązanie numeryczne (`SciPy` + `C`), wizualizacja (`Matplotlib`) i raport |
 
 ---
 
 ## 4. Szczegółowy opis poszczególnych spotkań
 
 ### Spotkanie 1: [`001/READMEpl.md`](./001/READMEpl.md) — `SymPy` oraz `Matplotlib`
-* **Cele:** Opanowanie symbolicznego wyprowadzania równań Eulera–Lagrange'a z lagranżjanu $L(q, \dot{q}, t) = T - V$ oraz hamiltonianu $H(q, p, t) = \sum_i p_i \dot{q}_i - L$ w bibliotece `SymPy`, wyznaczania punktów równowagi i analitycznych rozwiązań dla małych drgań (`dsolve`), przekształcania wyrażeń symbolicznych do szybkich funkcji NumPy za pomocą `sympy.lambdify` oraz rysowania portretów fazowych i potencjałów efektywnych w `Matplotlib`.
+* **Cele:** Przekształcanie lagranżjanu $L(q, \dot{q}, t) = T - V$ bezpośrednio w symboliczne równania Eulera–Lagrange'a oraz hamiltonian $H(q, p, t) = \sum_i p_i \dot{q}_i - L$ w bibliotece `SymPy`, wyznaczanie punktów równowagi i rozwiązań małych drgań (`dsolve`), generowanie szybkich funkcji numerycznych przez `sympy.lambdify` oraz rysowanie portretów fazowych i potencjałów efektywnych w `Matplotlib`.
 * **Przykłady fizyczne z wykładów:**
-  1. *Wahadło matematyczne* (Wykład 001 Przykład 1 i Wykład 003 Slajd 11): Portret fazowy ukazujący zamknięte orbity oscylacyjne ($E < mg\ell$), separatrysę ($E = mg\ell$) oraz otwarte trajektorie rotacyjne ($E > mg\ell$).
-  2. *Koralik na obracającej się obręczy* (Wykład 001 Przykład 2): Symboliczne wyznaczenie potencjału efektywnego $V_{\text{eff}}(\theta)$, krytycznej prędkości kątowej $\omega_c = \sqrt{g/R}$ oraz bifurkacji widełkowej położeń równowagi.
-  3. *Cząstka na sferze i maszyna Atwooda* (Wykłady 002–004): Symboliczna obsługa więzów holonomicznych metodą mnożników Lagrange'a $\lambda$ oraz kanonicznych nawiasów Poissona $\{q_i, p_j\} = \delta_{ij}$.
+  1. *Wahadło matematyczne* (Wykład 001 Przykład 1 i Wykład 003 Slajd 11): Portret fazowy z orbitami zamkniętymi ($E < mg\ell$), separatrysą ($E = mg\ell$) i ruchem obrotowym ($E > mg\ell$).
+  2. *Koralik na obracającej się obręczy* (Wykład 001 Przykład 2): Potencjał efektywny $V_{\text{eff}}(\theta)$, częstość krytyczna $\omega_c = \sqrt{g/R}$ i bifurkacja widełkowa.
+  3. *Cząstka na sferze i maszyna Atwooda* (Wykłady 002–004): Więzy holonomiczne z mnożnikami Lagrange'a $\lambda$ oraz nawiasy Poissona $\{q_i, p_j\} = \delta_{ij}$.
 
-### Spotkanie 2: [`002/READMEpl.md`](./002/READMEpl.md) — `SciPy` oraz kompilacja bibliotek C dla Pythona
-* **Cele:** Opanowanie całkowania numerycznego układów ODE za pomocą `scipy.integrate.solve_ivp` (`RK45`, `DOP853`, detekcja zdarzeń `events`), zrozumienie wąskich gardeł wydajnościowych czystego Pythona, automatyczne generowanie kodu C z `SymPy` (`sympy.physics.mechanics.LagrangesMethod` + `ccode`), kompilacja bibliotek współdzielonych (`.so`) kompilatorem `gcc -O3 -shared -fPIC` oraz wywoływanie ich z Pythona przez `ctypes` (`np.ctypeslib.ndpointer`) zapewniające **50x–150x przyspieszenie**.
-* **Przykłady fizyczne z wykładów:**
-  1. *Oscylator harmoniczny i anharmoniczny*: Porównanie stabilności jawnej metody Eulera, symplektycznej metody Velocity Verlet, metody Rungego–Kutty 4. rzędu (RK4) w C oraz adaptacyjnego `solve_ivp`.
-  2. *Płaskie wahadło podwójne i przekroje Poincarégo* (Wykład 001 Przykład 3 i Wykład 003 Slajd 16): Automatyczny potok od lagranżjanu do biblioteki C dla silnie sprzężonego układu $\mathbf{M}(\mathbf{q})\ddot{\mathbf{q}} = \mathbf{F}(\mathbf{q}, \dot{\mathbf{q}})$, pomiar przyspieszenia (`SciPy` vs. skompilowane RK4 w C), weryfikacja zachowania energii oraz wyznaczenie przekroju Poincarégo $(\theta_2, p_2)$ dla $\theta_1 = 0, \dot{\theta}_1 > 0$ w reżimie regularnym i chaotycznym.
+### Spotkanie 2: [`002/READMEpl.md`](./002/READMEpl.md) — `SciPy` oraz kompilacja bibliotek C w Pythonie (2 szczegółowo opisane zadania)
+* **Cele:** Opanowanie całkowania numerycznego `scipy.integrate.solve_ivp` (`RK45`, `DOP853`), automatycznej kompilacji bibliotek współdzielonych (`.so`) flagami `gcc -O3 -shared -fPIC`, bezpośredniego przekazywania ciągłych tablic `NumPy` (`float64`) do języka C przez `ctypes` (**50x–150x przyspieszenie**) oraz diagnostyki typowych błędów `ctypes`.
+* **Przykłady fizyczne i 2 zadania studenckie:**
+  1. *Oscylator harmoniczny i anharmoniczny Duffinga*: Porównanie stabilności jawnego Eulera, symplektycznego Velocity Verlet oraz RK4 w C (`simulate_1d_oscillator_c`), wraz z **Zadaniem 1** weryfikującym skalowanie błędu energii $\mathcal{O}(\Delta t^2)$ kontra $\mathcal{O}(\Delta t^4)$.
+  2. *Płaskie wahadło podwójne i przekroje Poincarégo* (Wykład 001 Przykład 3 i Wykład 003 Slajd 16): Automatyczny generator `SymPy`-do-C, benchmark `SciPy` vs C, regularne i chaotyczne przekroje Poincarégo oraz **Zadanie 2** badające wykładniczą rozbieżność trajektorii („efekt motyla”) i wykładnik Lapunowa.
 
-### Spotkanie 3: [`003/READMEpl.md`](./003/READMEpl.md) — Pojedyncza cząstka z więzami i wiele oddziałujących cząstek
-* **Cele:** Zastosowanie warsztatu `SymPy` + `SciPy` + skompilowane `C` + `Matplotlib` do dwóch kluczowych zagadnień mechaniki klasycznej z sylabusa: (A) ruchu cząstki poddanej nietrywialnym więzom przestrzennym (w tym więzom jednostronnym z oderwaniem), oraz (B) dynamiki wielu oddziałujących cząstek ($N$ sprzężonych oscylatorów na płaszczyźnie).
-* **Zagadnienia fizyczne:**
-  1. *Cząstka zsuwająca się ze sfery* (Wykład 002 Slajd 18 i Wykład 003 Slajd 5–6): Wykorzystanie mnożnika Lagrange'a $\lambda(\theta, \dot{\theta}) = mg\cos\theta - mR\dot{\theta}^2$ wraz z detekcją zdarzeń w `solve_ivp` do wyznaczenia dokładnego kąta oderwania $\cos\theta^* = 2/3$ ($\theta^* \approx 48.19^\circ$) i przejścia do rzutu ukośnego.
-  2. *Wahadłowa maszyna Atwooda (Swinging Atwood Machine)* (Wykład 004 Slajd 12): Badanie układu o 2 stopniach swobody we współrzędnych biegunowych $(r, \theta)$, porównanie przypadku całkowalnego $M/m = 3$ z trajektoriami chaotycznymi.
-  3. *Pierścień $N$ sprzężonych oscylatorów 2D*: Symulacja $N$ mas połączonych sprężynami o długości swobodnej $l_0$ i sztywnościach $k_i$ przy użyciu skompilowanej biblioteki C (`particles_solver.c`) i animacji w `Matplotlib` (`animation.py`), połączona z analizą modów normalnych za pomocą `scipy.linalg.eigh`.
+### Spotkanie 3: [`003/READMEpl.md`](./003/READMEpl.md) — Pojedyncza cząstka z więzami oraz wiele oddziałujących cząstek (2 szczegółowo opisane zadania)
+* **Cele:** Zastosowanie potoku `SymPy` + `SciPy` + skompilowane `C` + `Matplotlib` do więzów jednostronnych (istotnych w symulatorach kontaktu robotów kroczących) oraz sieci $N$ sprzężonych oscylatorów (mody defektowe w kryształach i metamateriałach akustycznych).
+* **Przykłady fizyczne i 2 zadania studenckie:**
+  1. *Cząstka zsuwająca się ze sfery i wahadłowa maszyna Atwooda* (Wykłady 002–004): Siła reakcji normalnej $\lambda(\theta, \dot{\theta}) = mg\cos\theta - mR\dot{\theta}^2$ połączona z detekcją oderwania `solve_ivp`, wraz z **Zadaniem 1** wyznaczającym zależność kąta oderwania $\theta^*(v_0)$ i zasięgu lotu od początkowego pchnięcia $v_0$.
+  2. *Pierścień 2D $N$ sprzężonych oscylatorów w C*: Biblioteka `particles_solver.c` oraz analiza modów własnych `scipy.linalg.eigh`, wraz z **Zadaniem 2** badającym zlokalizowany mod drgań wokół pojedynczego lekkiego defektu masy (`masses[0] = 0.25`).
 
-### Spotkanie 4: [`004/READMEpl.md`](./004/READMEpl.md) — Model Isinga I: Wyprowadzenie fizyczne, dokładna macierz przejścia 1D oraz wariacyjna teoria średniego pola
-* **Cele:** Wyprowadzenie hamiltonianu Isinga $\mathcal{H} = -J\sum_{\langle i,j \rangle} s_i s_j - h\sum_i s_i$ z mikroskopowych układów fizycznych w `SymPy`, ścisłe rozwiązanie łańcucha 1D metodą macierzy przejścia oraz zastosowanie zasady wariacyjnej ($\delta F = 0$) do analizy przejścia fazowego w wymiarach $d \ge 2$.
-* **Zagadnienia fizyczne:**
-  1. *Wyprowadzenia fizyczne w `SymPy`*: (A) Z elektrodynamiki klasycznej dipoli magnetycznych ze sprzężeniem wymiennym i silną jednoosiową anizotropią krystaliczną w zewnętrznym polu $\mathbf{B}$; oraz (B) z modelu gazu sieciowego ($n_i \in \{0, 1\}$) przez odwzorowanie $n_i = (1 + s_i)/2$.
-  2. *Dokładne rozwiązanie 1D metodą macierzy przejścia*: Diagonalizacja macierzy przejścia $2\times 2$ w `SymPy` dająca $Z_N = \text{Tr}(\mathbf{T}^N) = \lambda_+^N + \lambda_-^N$, energię wewnętrzną $u(T)$, ciepło właściwe $c_V(T)$, namagnesowanie $m(T, h)$, podatność $\chi(T)$ oraz długość korelacji $\xi(T)$, zweryfikowane przez dokładne sumowanie po $2^N$ mikrostanach.
-  3. *Wariacyjna teoria średniego pola i teoria Landaua*: Minimalizacja energii swobodnej Bragga–Williamsa $f_{\text{MF}}(m) = u(m) - T s(m)$ w `SymPy` ($\partial f_{\text{MF}}/\partial m = 0 \implies m = \tanh(\beta(zJm + h))$), wyprowadzenie rozwinięcia Landaua (`sp.series`) i wykładników krytycznych ($\beta = 1/2, \gamma = 1$) oraz wyznaczenie bifurkacji dwudołkowej i pętli histerezy za pomocą `scipy.optimize.brentq`.
+### Spotkanie 4: [`004/READMEpl.md`](./004/READMEpl.md) — Cząstka naładowana w skrzyżowanych polach E i B, Cz. I (`SymPy` + `SciPy`, 2 zadania)
+* **Cele:** Bezpośrednie połączenie elektrodynamiki relatywistycznej z **Wykładu 006** oraz **Wykładu 009 (Slajd 10)** z przemysłowymi silnikami plazmowymi Halla (satelity Starlink/ESA), rozpylaniem magnetronowym półprzewodników oraz filtrami prędkości Wiena.
+* **Przykłady fizyczne i 2 zadania studenckie:**
+  1. *Tensor pola $F^{\mu\nu}$, niezmienniki Lorentza i lagranżjan w cechowaniu Landaua w `SymPy`*: Symboliczny dowód niezmienniczości $B^2 - E^2/c^2$ oraz $\mathbf{E}\cdot\mathbf{B}$, wyprowadzenie pchnięcia $\beta = E/(cB)$ (lub $cB/E$) eliminującego pole $\mathbf{E}^\prime$ (lub $\mathbf{B}^\prime$) oraz zachowania pędu kanonicznego $P_x = \gamma m\dot{x} - qB_z y$.
+  2. *Trzy reżimy pól skrzyżowanych w `SciPy`*: Zestawienie uwięzionego dryfu $\mathbf{E}\times\mathbf{B}$ ($E < cB$), progu świetlnego ($E = cB$) i ucieczki elektrycznej ($E > cB$), a następnie **Zadanie 1** (filtr prędkości Wiena i niezależność od masy/ładunku) oraz **Zadanie 2** (transformacja Lorentza cykloidy laboratoryjnej w dokładny okrąg o promieniu $R^\prime = \gamma_B^2 m\beta c / (|q|B_z)$ w układzie $S^\prime$).
 
-### Spotkanie 5: [`005/READMEpl.md`](./005/READMEpl.md) — Model Isinga II: Przejście fazowe 2D, skompilowane biblioteki Monte Carlo w C, rozwiązanie Onsagera i zjawiska krytyczne
-* **Cele:** Rozwiązanie pełnego dwuwymiarowego modelu Isinga na sieci kwadratowej przy użyciu skompilowanej biblioteki Markov Chain Monte Carlo w języku C (`solver/ising_c.c` $\to$ `libising_c.so`, zapewniającej $>230$-krotne przyspieszenie względem czystego Pythona), porównanie lokalnego algorytmu Metropolisa z nielokalnym klastrowym algorytmem Wolffa oraz konfrontacja symulacji ze ścisłym rozwiązaniem analitycznym Onsagera.
-* **Zagadnienia fizyczne:**
-  1. *Dualność Kramersa–Wanniera i ścisłe rozwiązanie Onsagera w `SymPy`*: Wyprowadzenie dokładnej temperatury krytycznej 2D $k_B T_c / J = \frac{2}{\ln(1+\sqrt{2})} \approx 2.2692$ z warunku $\sinh(2J/k_B T_c) = 1$ oraz spontanicznego namagnesowania $m_{\text{Onsager}}(T) = [1 - \sinh^{-4}(2J/k_B T)]^{1/8}$ ($\beta = 1/8 = 0.125$ względem $\beta_{\text{MF}} = 1/2$ średniego pola).
-  2. *Szybkie symulacje 2D Metropolis i Wolff Cluster Monte Carlo w C*: Wyznaczanie $\langle e \rangle(T)$, $\langle |m| \rangle(T)$, ciepła właściwego $c_V(T)$ (pik logarytmiczny $\alpha = 0$), podatności magnetycznej $\chi(T)$ (rozbieżność potęgowa $\gamma = 7/4$) oraz kumulanty czwartego rzędu Bindera $U_4(L, T)$.
-  3. *Domeny spinowe i długość korelacji $\xi(T)$*: Wizualizacja domen spinowych 2D poniżej, w punkcie i powyżej $T_c$, obliczanie funkcji korelacji spin–spin $G(r) = \langle s_0 s_r \rangle - \langle s \rangle^2$ w C oraz ekstrakcja długości korelacji $\xi(T)$ za pomocą `scipy.optimize.curve_fit`.
+### Spotkanie 5: [`005/READMEpl.md`](./005/READMEpl.md) — Cząstka naładowana w skrzyżowanych polach E i B, Cz. II (`gcc` + `ctypes`, 2 zadania)
+* **Cele:** Kompilacja szybkiej biblioteki 3D dla relatywistycznej siły Lorentza w języku C (`solver/lorentz_pusher.c` $\to$ `liblorentz_pusher.so`, **60x–140x szybszej** od `SciPy`), zrozumienie przewagi zachowującego objętość fazową **relatywistycznego algorytmu Borisa** nad metodą RK4 oraz zbadanie dryfu gradientowego $\nabla B$.
+* **Przykłady fizyczne i 2 zadania studenckie:**
+  1. *Benchmark algorytmu Borisa i RK4 w C*: Walidacja śrubowej trajektorii 3D względem `SciPy`, długoczasowe zachowanie energii przy dużym kroku czasowym oraz symulacja wiązki 24 cząstek w C potwierdzająca uniwersalną prędkość dryfu $v_d = E_y/B_z$.
+  2. *2 zadania studenckie*: **Zadanie 1** wyznacza rozbieżność zasięgu cykloidy $y_{\max}(\eta) = \frac{2mc}{|q|B_z}\frac{\eta}{1-\eta^2}$ przy załamaniu izolacji magnetycznej $\eta = E_y/(cB_z) \in [0.08, 1.35]$; **Zadanie 2** porównuje niezależny od znaku ładunku dryf $\mathbf{E}\times\mathbf{B}$ z rozdzielającym ładunki $+q$ i $-q$ dryfem gradientowym $\nabla B$.
 
 ---
 
 ## 5. Projekt indywidualny i raport końcowy ([`project/`](./project/READMEpl.md))
 
-Warunkiem zaliczenia laboratorium jest rozwiązanie przez każdego studenta **oryginalnego problemu fizycznego** z zakresu mechaniki klasycznej, szczególnej teorii względności lub elektrodynamiki klasycznej przy użyciu poznanych technik (`SymPy` + `SciPy` + skompilowana biblioteka `C` + `Matplotlib`) oraz przygotowanie zwięzłego, samowystarczalnego **Raportu Końcowego** w terminie do jednego tygodnia po ostatnich zajęciach.
+Warunkiem zaliczenia laboratorium jest rozwiązanie przez każdego studenta **oryginalnego problemu fizycznego** z zakresu mechaniki klasycznej, szczególnej teorii względności lub elektrodynamiki klasycznej (Wykłady 001–010) przy użyciu czteroetapowego warsztatu kursu (`SymPy` + `SciPy` + skompilowana biblioteka `C` + `Matplotlib`) oraz przygotowanie zwięzłego **Raportu Końcowego** w terminie do jednego tygodnia po ostatnich zajęciach.
 
-* Pełna instrukcja, kryteria oceny oraz 15 propozycji tematów projektowych: [`project/READMEpl.md`](./project/READMEpl.md)
+* Praktyczna 5-etapowa lista kontrolna, kryteria oceny oraz 15 tematów z wykładów (wraz z zastosowaniami przemysłowymi): [`project/READMEpl.md`](./project/READMEpl.md)
 * Gotowe szablony raportu: [`project/report_template_pl.md`](./project/report_template_pl.md) oraz [`project/report_template_en.md`](./project/report_template_en.md)
-* Szablon kodu startowego łączący wszystkie poznane narzędzia: [`project/starter_pipeline.py`](./project/starter_pipeline.py)
+* Szablon kodu startowego łączący wszystkie poznane narzędzia (wahadło Kapicy): [`project/starter_pipeline.py`](./project/starter_pipeline.py)
 
 ---
 
@@ -126,9 +123,9 @@ Nie zainstalowano tam jednak systemowych pakietów `python3-venv` (modułu `ensu
 Na serwerze `taurus` należy skorzystać z jednego z **trzech przetestowanych rozwiązań**:
 
 #### Rozwiązanie 1: Bezpośrednie użycie systemowego `python3` (bez środowiska wirtualnego)
-Ponieważ wszystkie cztery wymagane biblioteki (`numpy`, `scipy`, `sympy`, `matplotlib`) są już zainstalowane w systemie, wszystkie skrypty z katalogów `001/`–`005/` oraz `project/` można uruchamiać bezpośrednio:
+Ponieważ wszystkie cztery wymagane biblioteki (`numpy`, `scipy`, `sympy`, `matplotlib`) są już zainstalowane w systemie, wszystkie skrypty można uruchamiać bezpośrednio:
 ```bash
-python3 001/phase_portraits.py
+python3 001/phase_portraits.py --no-show
 ```
 
 #### Rozwiązanie 2 (Zalecane dla środowisk wirtualnych): Lokalna instalacja `uv` w katalogu użytkownika (`~/.local/bin`)

@@ -15,6 +15,7 @@ import os
 import sys
 import time
 from ctypes import c_double, c_int, cdll
+from typing import Sequence
 import numpy as np
 import sympy as sp
 from sympy.physics.mechanics import dynamicsymbols
@@ -70,6 +71,27 @@ def load_double_pendulum_c_lib():
     return lib
 
 
+def simulate_double_pendulum_c(
+    lib,
+    y0: Sequence[float] | np.ndarray,
+    dt: float,
+    n_steps: int,
+    params_arr: np.ndarray | None = None,
+) -> np.ndarray:
+    """
+    Runs the compiled C RK4 double-pendulum solver and returns `traj` of shape `(n_steps + 1, 4)`,
+    where columns are `[q1(t), q2(t), dq1(t), dq2(t)]`.
+    Parameter order in `params_arr`: `[g, l1, l2, m1, m2]`.
+    """
+    if params_arr is None:
+        params_arr = np.array([1.0, 1.0, 1.0, 1.0, 1.0], dtype=np.float64)
+    y0_arr = np.ascontiguousarray(y0, dtype=np.float64)
+    p_arr = np.ascontiguousarray(params_arr, dtype=np.float64)
+    traj_c = np.zeros((n_steps + 1, 4), dtype=np.float64)
+    lib.double_pendulum_integrate_rk4(y0_arr, float(dt), int(n_steps), p_arr, traj_c)
+    return traj_c
+
+
 def initial_state_for_energy(
     E_target: float,
     q2_0: float,
@@ -79,9 +101,6 @@ def initial_state_for_energy(
     """
     Finds initial state y0 = [q1=0, q2=q2_0, dq1>0, dq2=dq2_0] on the Poincaré
     surface q1 = 0 corresponding to total mechanical energy E_target.
-    For m1=m2=1, l1=l2=1, g=1 at q1=0:
-      V(0, q2) = -(m1 + m2)*g*l1 - m2*g*l2*cos(q2) = -2 - cos(q2)
-      T(0, q2, dq1, dq2) = 1/2 (m1+m2) l1^2 dq1^2 + 1/2 m2 l2^2 dq2^2 + m2 l1 l2 dq1 dq2 cos(q2)
     """
     p = params_dict or {"g": 1.0, "l1": 1.0, "l2": 1.0, "m1": 1.0, "m2": 1.0}
     g, l1, l2, m1, m2 = p["g"], p["l1"], p["l2"], p["m1"], p["m2"]
@@ -91,7 +110,6 @@ def initial_state_for_energy(
     if T_needed <= 0.0:
         return None
 
-    # Quadratic equation for dq1: A * dq1^2 + B * dq1 + C = 0
     A = 0.5 * (m1 + m2) * l1**2
     B = m2 * l1 * l2 * dq2_0 * np.cos(q2_0)
     C = 0.5 * m2 * l2**2 * dq2_0**2 - T_needed
@@ -135,9 +153,8 @@ def run_benchmark_and_poincare(save_path: str = "double_pendulum_benchmark.png")
     )
     dt_scipy = time.perf_counter() - t0_py
 
-    traj_c = np.zeros((n_steps + 1, 4), dtype=np.float64)
     t0_c = time.perf_counter()
-    lib.double_pendulum_integrate_rk4(y0, dt, n_steps, params_arr, traj_c)
+    traj_c = simulate_double_pendulum_c(lib, y0, dt, n_steps, params_arr)
     dt_c = time.perf_counter() - t0_c
 
     max_diff = np.max(np.abs(sol_scipy.y.T[:5000] - traj_c[:5000]))
@@ -150,12 +167,8 @@ def run_benchmark_and_poincare(save_path: str = "double_pendulum_benchmark.png")
     print(f"  Max trajectory difference (t<=10s): {max_diff:.3e} rad")
 
     # --- 2. Poincaré Section via Compiled C Library (Lecture 003, Slide 16) ---
-    # We compute 2 regimes in under 0.2 seconds thanks to compiled C:
-    #   (A) Regular regime: E = -2.5 m*g*l (minimum energy is -3.0 m*g*l)
-    #   (B) Chaotic regime: E = -1.2 m*g*l (exact energy from Lecture 003, Slide 16!)
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), constrained_layout=True)
 
-    # Panel 1: Trajectory comparison SciPy vs C
     axes[0].plot(t_eval[:10000], sol_scipy.y[0, :10000], "k-", lw=2.0, label=r"$q_1(t)$ SciPy DOP853")
     axes[0].plot(t_eval[:10000], traj_c[:10000, 0], "r--", lw=1.4, label=r"$q_1(t)$ Compiled C RK4")
     axes[0].plot(t_eval[:10000], traj_c[:10000, 1], color="#1f77b4", lw=1.3, alpha=0.85, label=r"$q_2(t)$ Compiled C RK4")
@@ -166,35 +179,39 @@ def run_benchmark_and_poincare(save_path: str = "double_pendulum_benchmark.png")
     axes[0].legend(loc="upper right", fontsize=9)
 
     # Panel 2: Regular Poincaré Section (E = -2.5 m*g*l)
-    max_cross = 600
+    max_cross = 500
     out_q2 = np.zeros(max_cross, dtype=np.float64)
     out_p2 = np.zeros(max_cross, dtype=np.float64)
 
-    for q2_init in np.linspace(-0.75, 0.75, 9):
+    for q2_init in np.linspace(-0.70, 0.70, 6):
         y0_reg = initial_state_for_energy(E_target=-2.5, q2_0=q2_init, dq2_0=0.0, params_dict=param_dict)
         if y0_reg is None:
             continue
-        n_found = lib.double_pendulum_poincare_rk4(y0_reg, 0.005, 180000, params_arr, out_q2, out_p2, max_cross)
-        axes[1].scatter(out_q2[:n_found], out_p2[:n_found], s=4, alpha=0.8)
+        n_c = lib.double_pendulum_poincare_rk4(y0_reg, 0.004, 150000, params_arr, out_q2, out_p2, max_cross)
+        if n_c > 0:
+            axes[1].scatter(out_q2[:n_c], out_p2[:n_c], s=4, alpha=0.8)
 
-    axes[1].set_xlabel(r"Angle $q_2$ [rad] (at $q_1 = 0, \dot{q}_1 > 0$)", fontsize=11)
+    axes[1].set_xlabel(r"$q_2$ [rad] (at $q_1 = 0, \dot{q}_1 > 0$)", fontsize=11)
     axes[1].set_ylabel(r"Canonical Momentum $p_2$", fontsize=11)
-    axes[1].set_title(r"Poincaré Section: Regular ($E = -2.5\,mg\ell$)", fontsize=12)
+    axes[1].set_title(r"Regular Poincaré Section ($E = -2.5\,mg\ell$)", fontsize=12)
     axes[1].grid(True, alpha=0.3)
 
-    # Panel 3: Chaotic Poincaré Section (E = -1.2 m*g*l — Lecture 003, Slide 16)
-    for q2_init in np.linspace(-2.0, 2.0, 10):
+    # Panel 3: Chaotic Poincaré Section (E = -1.2 m*g*l, Lecture 003 Slide 16)
+    max_cross_chaos = 900
+    out_q2_c = np.zeros(max_cross_chaos, dtype=np.float64)
+    out_p2_c = np.zeros(max_cross_chaos, dtype=np.float64)
+
+    for q2_init in np.linspace(-1.5, 1.5, 5):
         y0_ch = initial_state_for_energy(E_target=-1.2, q2_0=q2_init, dq2_0=0.0, params_dict=param_dict)
         if y0_ch is None:
             continue
-        n_found = lib.double_pendulum_poincare_rk4(y0_ch, 0.004, 250000, params_arr, out_q2, out_p2, max_cross)
-        axes[2].scatter(out_q2[:n_found], out_p2[:n_found], s=4, alpha=0.75)
+        n_c = lib.double_pendulum_poincare_rk4(y0_ch, 0.003, 240000, params_arr, out_q2_c, out_p2_c, max_cross_chaos)
+        if n_c > 0:
+            axes[2].scatter(out_q2_c[:n_c], out_p2_c[:n_c], s=3, alpha=0.75)
 
-    axes[2].set_xlim(-np.pi, np.pi)
-    axes[2].set_xticks([-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi], [r"$-\pi$", r"$-\pi/2$", r"$0$", r"$\pi/2$", r"$\pi$"])
-    axes[2].set_xlabel(r"Angle $q_2$ [rad] (at $q_1 = 0, \dot{q}_1 > 0$)", fontsize=11)
+    axes[2].set_xlabel(r"$q_2$ [rad] (at $q_1 = 0, \dot{q}_1 > 0$)", fontsize=11)
     axes[2].set_ylabel(r"Canonical Momentum $p_2$", fontsize=11)
-    axes[2].set_title(r"Poincaré Section: Chaos ($E = -1.2\,mg\ell$, Lec. 003)", fontsize=12)
+    axes[2].set_title(r"Chaotic Poincaré Section ($E = -1.2\,mg\ell$, Lec. 003)", fontsize=12)
     axes[2].grid(True, alpha=0.3)
 
     fig.savefig(save_path, dpi=160)

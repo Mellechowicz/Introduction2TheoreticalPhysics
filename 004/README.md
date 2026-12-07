@@ -1,25 +1,19 @@
-# Laboratory Class 004 — The Ising Model I: Physical Derivation, Exact 1D Transfer Matrix & Variational Mean-Field Theory
+# Laboratory Class 004 — Charged Particle in Crossed E and B Fields I: Field Tensor, Lorentz Boosts & Wien Velocity Filter (`SymPy` + `SciPy`)
 
 Wersja po polsku dostępna w pliku [`READMEpl.md`](./READMEpl.md).
 
 ---
 
-## 1. Goals of the Class
+## 1. Goals of the Class & Industrial Motivation
 
-In Meetings 004 and 005 we investigate one of the most celebrated models in theoretical physics: the **Ising Model of interacting spins on a lattice**. It bridges **classical electrodynamics** (magnetic dipoles in an external magnetic field), **variational principles** (minimizing the Helmholtz free energy functional $F = U - TS$), and **many-body computational physics** (solving systems of $N$ interacting degrees of freedom).
+Meetings 004 and 005 investigate a cornerstone model of relativistic mechanics and classical electrodynamics — **a relativistic charged particle in crossed electric and magnetic fields ($\mathbf{E} \perp \mathbf{B}$)**, following **Lecture 006 (Slides 7–15)** and **Lecture 009 (Slides 3, 8–10, 12)** and covering **Syllabus Lab Topic 2** (*solving equation of motion of charged particle in external fields*).
 
-During **Meeting 004 (Part I)**, we focus on the **physical derivation, exact analytical methods (`SymPy`), and variational mean-field analysis (`SciPy` + `Matplotlib`)**:
+> **Why this model matters in industry:**
+> * **Space Industry (Hall-Effect Thrusters):** Electric propulsion engines on SpaceX Starlink, OneWeb, ESA BepiColombo, and NASA Psyche apply crossed axial $\mathbf{E}$ and radial $\mathbf{B}$ fields ($E \ll cB$) to trap electrons in a closed azimuthal $\mathbf{E}\times\mathbf{B}$ drift loop while accelerating xenon/krypton ions for thrust.
+> * **Semiconductor Manufacturing (Magnetron Sputtering):** Microchip interconnect and solar-cell thin-film coaters trap plasma electrons above the sputtering target in an $\mathbf{E}\times\mathbf{B}$ cycloid racetrack.
+> * **Nanofabrication & Mass Spectrometry (Wien Velocity Filters):** The undeflected condition $\mathbf{v} = \mathbf{E}\times\mathbf{B}/B^2$ derived on **Lecture 009, Slide 10** filters mono-energetic ion beams in wafer ion implanters and Focused Ion Beam (FIB) systems.
 
-1. **Derive the Ising Hamiltonian from physical first principles in `SymPy`**:
-   * From **electrodynamics and solid-state magnetism**: localized magnetic dipole moments $\boldsymbol{\mu}_i$ interacting via exchange and magnetic dipole-dipole couplings in a crystal with strong uniaxial easy-axis anisotropy and an external magnetic field $\mathbf{B} = B_z\hat{\mathbf{z}}$.
-   * From **classical fluid / alloy physics**: the exact mathematical equivalence between a **Grand Canonical Lattice Gas** (site occupation $n_i \in \{0, 1\}$) and an Ising ferromagnet ($s_i \in \{-1, +1\}$).
-2. **Solve the 1D Ising Model exactly using the Transfer Matrix method in `SymPy`**:
-   * Express the canonical partition function $Z_N = \sum_{\{s_i\}} e^{-\beta\mathcal{H}}$ as the matrix trace $Z_N = \text{Tr}(\mathbf{T}^N) = \lambda_+^N + \lambda_-^N$,
-   * Derive exact closed-form formulas for the free energy $f(T, h)$, internal energy $u(T)$, specific heat $c_V(T)$, magnetization $m(T, h)$, susceptibility $\chi(T)$, and correlation length $\xi(T)$, and verify them against brute-force enumeration of all $2^N$ states.
-3. **Apply the Variational Principle ($\delta F = 0$) to derive Mean-Field & Landau Theory (`SymPy` + `SciPy`)**:
-   * Formulate the Bragg–Williams variational free energy $f_{\text{MF}}(m; T, h)$, derive the self-consistent **Curie–Weiss equation** $m = \tanh(\beta(zJm + h))$, expand $f_{\text{MF}}(m)$ in a Taylor series (`sp.series`) to obtain **Landau's theory of phase transitions**, and solve for the spontaneous magnetization and hysteresis loop using `scipy.optimize.brentq`.
-
-*(In **Meeting 005**, we will solve the full **2D Ising Model** using high-speed **compiled C Monte Carlo libraries** — Metropolis and Wolff cluster algorithms — and compare our simulations with Onsager's exact 2D solution and critical exponents!)*
+In **Meeting 004** (`004/`), you will verify the covariant field transformations symbolically in `SymPy`, prototype relativistic trajectories in `SciPy`, and solve **2 self-contained problems**. (In **Meeting 005**, you will accelerate 3D ensembles and inhomogeneous $\nabla B$ drifts in compiled C.)
 
 ---
 
@@ -27,75 +21,94 @@ During **Meeting 004 (Part I)**, we focus on the **physical derivation, exact an
 
 | File | Purpose |
 | :--- | :--- |
-| [`ising_derivation_and_1d.py`](./ising_derivation_and_1d.py) | Symbolic `SymPy` derivation of the Ising Hamiltonian from (A) magnetic dipoles with uniaxial anisotropy and (B) the lattice gas model; exact solution of the 1D Ising ring via the $2\times 2$ Transfer Matrix; verification against exact $2^N$ state enumeration; and `Matplotlib` plots of $u(T), c_V(T), m(T, h), \xi(T)$. |
-| [`mean_field_variational.py`](./mean_field_variational.py) | Variational Bragg–Williams & Landau free energy derivation in `SymPy` ($\partial f_{\text{MF}}/\partial m = 0$, Taylor series expansion, critical exponents $\beta=1/2, \gamma=1$); numerical root-finding via `scipy.optimize.brentq`; and visualization of the double-well free energy landscape, bifurcation diagram, and ferromagnetic hysteresis loop. |
+| [`field_tensor_and_lorentz_boost.py`](./field_tensor_and_lorentz_boost.py) | Symbolic `SymPy` construction of $F^{\mu\nu}$ and $\tilde{F}^{\mu\nu}$, proof of Lorentz invariants $B^2 - E^2/c^2$ and $\mathbf{E}\cdot\mathbf{B}$, boost to the pure-$\mathbf{B}'$ or pure-$\mathbf{E}'$ frame, and Landau-gauge relativistic Lagrangian derivation. |
+| [`crossed_fields_scipy.py`](./crossed_fields_scipy.py) | `SciPy` `DOP853` relativistic integrator `integrate_crossed_fields_scipy(...)` and world-line Lorentz booster `lorentz_boost_trajectory_x(...)` comparing all three regimes ($E < cB$, $E = cB$, $E > cB$). |
 
-### Running the Scripts
+---
 
+## 3. Step-by-Step First Run & Sanity Check
+
+Run both starter scripts inside `004/` first:
 ```bash
-python3 ising_derivation_and_1d.py
-python3 mean_field_variational.py
+cd 004
+python3 field_tensor_and_lorentz_boost.py
+python3 crossed_fields_scipy.py --no-show
 ```
 
----
-
-## 3. Theoretical Formulation
-
-### A. Physical Origins of the Ising Hamiltonian
-
-#### 1. Localized Magnetic Moments in a Uniaxial Crystal
-Consider $N$ magnetic atoms arranged on a regular crystal lattice. Each site $i$ carries a magnetic moment $\boldsymbol{\mu}_i = g\mu_B \mathbf{S}_i$. In an external magnetic field $\mathbf{B} = B_z\hat{\mathbf{z}}$, the total Hamiltonian includes exchange coupling $J_{\text{ex}}$, classical magnetic dipole–dipole interaction $K_{\text{dip}}$ (Lecture 009), uniaxial single-ion crystal anisotropy $D_{\text{anis}}$, and the Zeeman interaction $-\boldsymbol{\mu}_i\cdot\mathbf{B}$:
-$$\mathcal{H}_{\text{spin}} = -\sum_{\langle i, j \rangle} \left[J_{\text{ex}}\,\mathbf{S}_i\cdot\mathbf{S}_j + K_{\text{dip}}\left(3S_i^z S_j^z - \mathbf{S}_i\cdot\mathbf{S}_j\right)\right] - D_{\text{anis}}\sum_{i=1}^N (S_i^z)^2 - g\mu_B B_z \sum_{i=1}^N S_i^z.$$
-In a crystal with strong easy-axis anisotropy ($D_{\text{anis}} \gg |J_{\text{ex}}|$), energy minimization suppresses the transverse spin components ($S_i^x = S_i^y \approx 0$) and restricts the normalized projection along the easy axis to two discrete orientations, $s_i \equiv S_i^z / S \in \{-1, +1\}$. Since $s_i^2 = 1$, the anisotropy term $-D_{\text{anis}}N S^2$ is a constant shift, leaving the **Ising Hamiltonian** (Lenz 1920, Ising 1925):
-$$\mathcal{H}(\{s_i\}) = -J \sum_{\langle i, j \rangle} s_i s_j - h \sum_{i=1}^N s_i, \qquad s_i \in \{-1, +1\},$$
-where $\langle i, j \rangle$ denotes nearest-neighbor pairs, $J$ is the effective exchange constant ($J > 0$: **ferromagnet**, $J < 0$: **antiferromagnet**), and $h = \mu B_z$ is the external Zeeman energy.
-
-#### 2. Isomorphism with the Lattice Gas / Binary Alloy
-Consider a fluid of particles on a lattice of $N$ sites (each with $z$ nearest neighbors), where $n_i \in \{0, 1\}$ indicates whether site $i$ is empty ($0$) or occupied ($1$). With nearest-neighbor attraction $-\epsilon$ and chemical potential $\mu_{\text{chem}}$:
-$$\mathcal{H}_{\text{LG}}(\{n_i\}) = -\epsilon \sum_{\langle i, j \rangle} n_i n_j - \mu_{\text{chem}} \sum_{i=1}^N n_i.$$
-Substituting the linear transformation $n_i = \frac{1 + s_i}{2}$ ($s_i \in \{-1, +1\}$) in `SymPy` maps $\mathcal{H}_{\text{LG}}$ directly onto the Ising Hamiltonian up to an additive constant, with:
-$$J = \frac{\epsilon}{4}, \qquad h = \frac{\mu_{\text{chem}}}{2} + \frac{z\epsilon}{4}.$$
+| Script | Expected Console Sanity-Check Output | Saved Figure |
+| :--- | :--- | :--- |
+| `field_tensor_and_lorentz_boost.py` | `Invariance check = 0`; `Pure-magnetic frame: beta = Ey/(Bz*c)` | *(symbolic output)* |
+| `crossed_fields_scipy.py` | `Max energy error ~ 1e-13`; `Max canonical P_x error ~ 1e-13` | `crossed_fields_regimes.png` |
 
 ---
 
-### B. Exact 1D Solution via the Transfer Matrix Method
-For a 1D ring of $N$ spins with periodic boundary conditions ($s_{N+1} \equiv s_1$), the canonical partition function at inverse temperature $\beta = \frac{1}{k_B T}$ factorizes into a product of $2\times 2$ matrices:
-$$Z_N(T, h) = \sum_{s_1=\pm 1}\cdots\sum_{s_N=\pm 1} \prod_{i=1}^N \exp\left[\beta J s_i s_{i+1} + \frac{\beta h}{2}(s_i + s_{i+1})\right] = \text{Tr}\left(\mathbf{T}^N\right) = \lambda_+^N + \lambda_-^N,$$
-where the symmetric **Transfer Matrix** $\mathbf{T}$ and its eigenvalues $\lambda_\pm$ are:
-$$\mathbf{T} = \begin{pmatrix} e^{\beta(J + h)} & e^{-\beta J} \\ e^{-\beta J} & e^{\beta(J - h)} \end{pmatrix}, \qquad \lambda_\pm = e^{\beta J}\cosh(\beta h) \pm \sqrt{e^{2\beta J}\sinh^2(\beta h) + e^{-2\beta J}}.$$
-In the thermodynamic limit $N \to \infty$, since $\lambda_+ > |\lambda_-|$, the free energy per spin is $f(T, h) = -\lim_{N\to\infty}\frac{k_B T}{N}\ln Z_N = -k_B T \ln\lambda_+$, yielding the exact 1D magnetization:
-$$m(T, h) = -\frac{\partial f}{\partial h} = \frac{\sinh(\beta h)}{\sqrt{\sinh^2(\beta h) + e^{-4\beta J}}}.$$
-Notice that for $h \to 0$, $m(T, 0) = 0$ for every $T > 0$: **a 1D system with short-range interactions cannot sustain a spontaneous phase transition at finite temperature** because the energy cost $\Delta E = 4J$ of creating a domain wall pair is outweighed by its configurational entropy $T\Delta S \sim k_B T \ln N$!
+## 4. Theoretical Formulation (Lectures 006 & 009)
+
+### A. Relativistic Lagrangian & Momentum-Space ODEs
+From **Lecture 006, Slide 7** and **Lecture 009, Slides 3 & 12**, a point charge $q$ of rest mass $m$ in potentials $(\phi, \mathbf{A})$ has Lagrangian:
+$$L(\mathbf{r}, \mathbf{v}) = -\frac{mc^2}{\gamma} - q\phi(\mathbf{r}, t) + q\,\mathbf{v}\cdot\mathbf{A}(\mathbf{r}, t), \qquad \gamma = \frac{1}{\sqrt{1 - v^2/c^2}}.$$
+For uniform crossed fields $\mathbf{E} = (0, E_y, 0)$ and $\mathbf{B} = (0, 0, B_z)$ in **Landau gauge** $\phi = -E_y y$, $\mathbf{A} = (-B_z y, 0, 0)$, coordinates $x, z$ and time $t$ are cyclic, yielding conserved canonical momenta $P_x = p_x - qB_z y$, $P_z = p_z$, and conserved total energy $\mathcal{E} = \gamma mc^2 - qE_y y$.
+
+Numerically, we evolve position $\mathbf{r}$ and relativistic mechanical momentum $\mathbf{p} = \gamma m\mathbf{v}$ directly:
+$$\frac{d\mathbf{r}}{dt} = \mathbf{v} = \frac{\mathbf{p}}{m\gamma(\mathbf{p})}, \qquad \frac{d\mathbf{p}}{dt} = q\left(\mathbf{E} + \mathbf{v}\times\mathbf{B}\right), \qquad \gamma(\mathbf{p}) = \sqrt{1 + \frac{|\mathbf{p}|^2}{(mc)^2}},$$
+which automatically guarantees $|\mathbf{v}| < c$ for any finite $|\mathbf{p}|$!
+
+### B. Lorentz Field Transformation & The Three Regimes (Lecture 009, Slide 10)
+Under a boost along $+\hat{\mathbf{x}}$ ($\mathbf{E}\times\mathbf{B}$ direction) with velocity $\mathbf{V} = \beta c\,\hat{\mathbf{x}}$ and $\gamma_B = (1 - \beta^2)^{-1/2}$:
+$$E_y' = \gamma_B(E_y - \beta c B_z), \qquad cB_z' = \gamma_B(cB_z - \beta E_y), \qquad B'^2 - \frac{E'^2}{c^2} = B_z^2 - \frac{E_y^2}{c^2} = \text{invariant}.$$
+
+1. **Magnetic Regime ($E_y < cB_z$):** Choosing $\beta = E_y / (cB_z) < 1$ gives $\mathbf{E}' = \mathbf{0}$ and $B_z' = B_z / \gamma_B$! In frame $S'$, the particle executes pure circular cyclotron motion; in the lab frame $S$, this circle boosts into a **cycloid / trochoid drifting along $+\hat{\mathbf{x}}$** at the universal speed $v_d = E_y / B_z$.
+2. **Critical Threshold ($E_y = cB_z$):** Null invariant $B^2 - E^2/c^2 = 0$ ("like light"); magnetic trapping breaks down.
+3. **Electric Regime ($E_y > cB_z$):** Choosing $\beta = cB_z / E_y < 1$ gives $\mathbf{B}' = \mathbf{0}$; in $S'$ the particle undergoes pure electric hyperbolic acceleration, approaching speed $c$.
 
 ---
 
-### C. Variational Mean-Field & Landau Theory for $d \ge 2$
-In dimensions $d \ge 2$ (coordination number $z = 2d$), replacing the local interaction sum $\sum_{j \in \text{nn}(i)} s_j$ by its thermal average $z m$ yields the variational **Bragg–Williams Helmholtz free energy per spin** $f_{\text{MF}}(m) = u_{\text{MF}}(m) - T s_{\text{MF}}(m)$:
-$$f_{\text{MF}}(m; T, h) = -\frac{1}{2}z J m^2 - h m + k_B T \left[\frac{1+m}{2}\ln\left(\frac{1+m}{2}\right) + \frac{1-m}{2}\ln\left(\frac{1-m}{2}\right)\right].$$
-Just as mechanical trajectories make the action stationary ($\delta S = 0$, Lectures 001–002), thermodynamic equilibrium makes the Helmholtz free energy stationary ($\frac{\partial f_{\text{MF}}}{\partial m} = 0$, with stability $\frac{\partial^2 f_{\text{MF}}}{\partial m^2} > 0$):
-$$\frac{\partial f_{\text{MF}}}{\partial m} = -z J m - h + \frac{k_B T}{2}\ln\left(\frac{1+m}{1-m}\right) = 0 \iff m = \tanh\left(\frac{z J m + h}{k_B T}\right).$$
-Expanding $f_{\text{MF}}(m; T, 0)$ in powers of $m$ around $m = 0$ gives **Landau's expansion**:
-$$f_{\text{MF}}(m) = -k_B T\ln 2 + \frac{1}{2}k_B\left(T - T_c^{\text{MF}}\right)m^2 + \frac{1}{12}k_B T\,m^4 + \mathcal{O}(m^6), \qquad k_B T_c^{\text{MF}} = z J.$$
-For $T < T_c^{\text{MF}}$, the paramagnetic root $m = 0$ becomes an unstable local maximum and splits via a **supercritical pitchfork bifurcation** (identical to the rotating hoop in Meeting 001!) into two symmetric ferromagnetic minima $m_0(T) \approx \pm\sqrt{3(1 - T/T_c^{\text{MF}})} \sim (T_c^{\text{MF}} - T)^\beta$ with critical exponent $\beta_{\text{MF}} = \frac{1}{2}$.
+## 5. Problems for Students (2 Problems)
+
+Work in dimensionless units $c = 1, B_z = 1$ (where lengths are in units of $mc/(qB_z)$ and times in $m/(qB_z)$). Create `my_lab004.py` inside `004/` to solve both problems below.
+
+### Problem 1: The Wien Velocity Filter — Undeflected Beam & Mass/Charge Independence
+
+Model an industrial **Wien velocity selector** (*Lecture 009, Slide 10*) with uniform crossed fields $\mathbf{E} = (0, 0.35, 0)$ and $\mathbf{B} = (0, 0, 1.0)$ ($c = 1.0$), whose theoretical pass-through speed is $v_W = E_y / B_z = 0.35$.
+
+**Step-by-step instructions:**
+1. Import `integrate_crossed_fields_scipy` from `crossed_fields_scipy.py`.
+2. **Part A — Velocity dispersion:** For a reference ion ($q = 1.0, m = 1.0$), loop over 5 initial speeds launched horizontally from the origin (`r0 = [0, 0, 0]`, `v0 = [speed, 0, 0]`):
+   `speeds = [0.20, 0.28, 0.35, 0.42, 0.50]`
+   Integrate each trajectory up to `t_max = 26.0` (`n_eval = 1500`).
+3. **Part B — Charge & mass independence at $v_0 = v_W = 0.35$:** Run two additional simulations at the exact Wien velocity `v0 = [0.35, 0.0, 0.0]`:
+   * An **electron / negative ion** (`q = -1.0, m = 1.0`),
+   * A **heavy ion** (`q = +1.0, m = 5.0`).
+4. Print `np.max(np.abs(res["r"][:, 1]))` for all three $v_0 = 0.35$ runs to confirm that transverse deflection vanishes to machine precision (`< 1e-12`).
+5. **Visualization (`Matplotlib`):** Create a 2-panel figure (`problem1_wien_filter.png`):
+   * **Left panel:** Plot $(x(t), y(t))$ for the 5 speeds in Part A over $x \in [0, 10]$, drawing a vertical collimator slit wall at $x = 8.0$ with a narrow pass window $y \in [-0.08, +0.08]$ (`plt.axvline` or two vertical segments) showing that only $v_0 = 0.35$ passes through the aperture.
+   * **Right panel:** Plot $y(t)$ vs. $t$ for the three $v_0 = 0.35$ species ($(q=+1, m=1)$, $(q=-1, m=1)$, $(q=+1, m=5)$) alongside an off-resonance heavy ion (`v0 = [0.42, 0, 0], q = 1, m = 5`) to show that off-resonance curvature *does* depend on $q/m$, whereas the null condition $v_0 = E_y/B_z$ is universal.
 
 ---
 
-## 4. Tasks for Students
+### Problem 2: Transforming the Lab Cycloid into an Exact Circle in the Boosted Frame $S'$
 
-### Task 1: Ferromagnetic ($J > 0$) vs. Antiferromagnetic ($J < 0$) 1D Ising Chain
-1. Using the symbolic transfer matrix results in [`ising_derivation_and_1d.py`](./ising_derivation_and_1d.py), plot and compare the zero-field magnetic susceptibility $\chi(T, h=0) = \frac{\partial m}{\partial h}\big|_{h=0} = \frac{1}{k_B T}e^{2J/(k_B T)}$ and magnetization curves $m(h)$ at low temperature ($k_B T / |J| = 0.3$) for a **ferromagnet ($J = +1$)** and an **antiferromagnet ($J = -1$)**.
-2. Explain physically why $\chi(T) \to \infty$ as $T \to 0$ for $J > 0$, whereas $\chi(T) \to 0$ as $T \to 0$ for $J < 0$ (antiferromagnetic spin locking into alternating $\uparrow\downarrow\uparrow\downarrow$ singlet pairs!).
+Verify numerically **Lecture 009, Slide 10**: a particle released from rest in crossed fields with $E_y < cB_z$ follows a pure circle once Lorentz-boosted into frame $S'$ moving at $\beta = E_y / (cB_z)$!
 
-### Task 2: Exact $4\times 4$ Transfer Matrix for a 2-Leg Ising Spin Ladder
-1. Consider a **2-leg Ising ladder** of length $N$ (two coupled parallel 1D chains of spins $\sigma_i = (s_{i,1}, s_{i,2}) \in \{(+1,+1), (+1,-1), (-1,+1), (-1,-1)\}$).
-2. Construct the $4\times 4$ transfer matrix $\mathbf{T}_{\sigma, \sigma'}$ in Python/`SciPy`, compute its four eigenvalues $\lambda_1 > \lambda_2 \ge |\lambda_3| \ge |\lambda_4|$ across temperature $T \in [0.3, 4.0]\,J/k_B$ using `scipy.linalg.eigh`, and plot the correlation length $\xi_{\text{ladder}}(T) = \frac{1}{\ln(\lambda_1 / \lambda_2)}$ and specific heat $c_V(T)$ alongside the single 1D chain!
-
-### Task 3: Curie–Weiss Susceptibility ($\gamma = 1$) & Specific Heat Jump ($\Delta c_V$) in Mean-Field Theory
-1. Using `SymPy` in [`mean_field_variational.py`](./mean_field_variational.py), differentiate the self-consistent equation $m(T, h) = \tanh\left(\frac{zJm + h}{k_B T}\right)$ implicitly with respect to $h$ at $h = 0$ to derive the **Curie–Weiss susceptibility**:
-   $$\chi_{\text{MF}}(T) = \frac{\partial m}{\partial h}\Bigg|_{h=0} = \frac{1 - m_0(T)^2}{k_B T - zJ\big(1 - m_0(T)^2\big)}.$$
-2. Verify that for $T > T_c^{\text{MF}}$, $m_0 = 0 \implies \chi_{\text{MF}}(T) = \frac{1}{k_B(T - T_c^{\text{MF}})} \propto (T - T_c^{\text{MF}})^{-\gamma}$ with critical exponent $\gamma = 1$, and plot $\chi_{\text{MF}}^{-1}(T)$ across both $T < T_c^{\text{MF}}$ and $T > T_c^{\text{MF}}$.
-3. Compute the mean-field internal energy $u_{\text{MF}}(T) = -\frac{1}{2}zJ m_0(T)^2$ and plot the specific heat $c_V^{\text{MF}}(T) = \frac{du_{\text{MF}}}{dT}$, showing the discontinuous jump $\Delta c_V = \frac{3}{2}k_B$ at $T = T_c^{\text{MF}}$.
-
-### Task 4: Liquid–Gas Phase Coexistence Curve from the Lattice-Gas Isomorphism (Optional / Bonus)
-1. Using the lattice-gas mapping $\rho = \langle n_i \rangle = \frac{1 + m}{2}$ from Section 3.A.2, transform your mean-field spontaneous magnetization solution $\pm m_0(T)$ into the **liquid–vapor coexistence curve (binodal)** in the temperature–density $(\rho, T)$ plane: $\rho_{\text{liquid}}(T) = \frac{1 + m_0(T)}{2}$ and $\rho_{\text{gas}}(T) = \frac{1 - m_0(T)}{2}$, with critical point $(\rho_c = \frac{1}{2}, k_B T_c = \frac{z\epsilon}{4})$.
-2. Plot the binodal curve $(\rho_{\text{gas}}(T), \rho_{\text{liquid}}(T))$ and the spinodal stability boundary $\rho_{\text{sp}}(T) = \frac{1 \pm \sqrt{1 - T/T_c}}{2}$ in `Matplotlib`.
+**Step-by-step instructions:**
+1. Import `integrate_crossed_fields_scipy` and `lorentz_boost_trajectory_x` from `crossed_fields_scipy.py`.
+2. Set `q = 1.0, m = 1.0, c = 1.0, Ey = 0.6, Bz = 1.0`, and integrate a particle starting **from rest at the origin** (`r0 = [0, 0, 0], v0 = [0, 0, 0]`) for `t_max = 35.0`, `n_eval = 3000`.
+3. Compute the exact Lorentz boost parameters from Lecture 009, Slide 10:
+   * `beta = Ey / (c * Bz)` (`= 0.6`),
+   * `gamma_B = 1.0 / np.sqrt(1.0 - beta**2)` (`= 1.25`),
+   * Transformed magnetic field in $S'$: `Bz_prime = Bz / gamma_B` (`= 0.8`, while `Ey_prime = 0.0`).
+4. Transform the lab trajectory `(res["t"], res["r"])` into $S'$ with one function call:
+   ```python
+   t_prime, r_prime = lorentz_boost_trajectory_x(res["t"], res["r"], beta=beta, c=c)
+   ```
+5. **Analytical check of the circle radius in $S'$:**
+   * Because the particle starts at rest in $S$, in frame $S'$ (which moves at $+\beta c\,\hat{\mathbf{x}}$) its initial velocity is $\mathbf{v}'(0) = (-\beta c, 0, 0)$ with Lorentz factor $\gamma' = \gamma_B = 1.25$ and initial magnetic force $q\,\mathbf{v}'(0)\times\mathbf{B}' = +q\beta c B_z'\,\hat{\mathbf{y}}$.
+   * Therefore, the orbit in $S'$ is a circle centered at $(x'_c, y'_c) = (0, R')$ with relativistic Larmor radius:
+     $$R' = \frac{\gamma_B m \beta c}{|q| B_z'} = \frac{\gamma_B^2 m \beta c}{|q| B_z}.$$
+   * For $\beta = 0.6, \gamma_B = 1.25$: compute `R_theory = gamma_B**2 * m * beta * c / (abs(q) * Bz)` and check that `R_theory == 0.9375` and `max_y_lab == 2 * R_theory == 1.875`!
+   * Compute the numerical radial deviation from this circle across all 3000 points:
+     `circle_err = np.max(np.abs(np.hypot(r_prime[:, 0], r_prime[:, 1] - R_theory) - R_theory))`
+     and print it (sanity check: `circle_err < 1e-9`!).
+6. **Visualization (`Matplotlib`):** Create a 2-panel figure (`problem2_lorentz_boost_circle.png`):
+   * **Left panel:** Lab-frame cycloid $(x(t), y(t))$ in $S$ with horizontal dashed line at $y_{\max} = 2R' = 1.875$.
+   * **Right panel:** Boosted trajectory $(x'(t'), y'(t'))$ in $S'$ (`ax.set_aspect("equal")`) overlaid on a dashed analytical circle of radius $R' = 0.9375$ centered at $(0, 0.9375)$.

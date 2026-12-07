@@ -1,23 +1,19 @@
-# Laboratory Class 005 — The Ising Model II: 2D Phase Transition, Compiled C Monte Carlo (`Metropolis` & `Wolff`), Onsager's Exact Solution & Critical Phenomena
+# Laboratory Class 005 — Charged Particle in Crossed E and B Fields II: Compiled C Relativistic Boris Pusher, Confinement Breakdown & $\nabla B$ Drift (`gcc` + `ctypes`)
 
 Wersja po polsku dostępna w pliku [`READMEpl.md`](./READMEpl.md).
 
 ---
 
-## 1. Goals of the Class
+## 1. Goals of the Class & Industrial Motivation
 
-In Meeting 004 we derived the Ising Hamiltonian from physical systems, solved the 1D chain exactly via the Transfer Matrix (`SymPy`), and analyzed the $d \ge 2$ phase transition using variational Mean-Field Theory (`SciPy`). However, Mean-Field Theory neglects spatial spin fluctuations, predicting $k_B T_c^{\text{MF}}/J = 4$ and critical exponent $\beta_{\text{MF}} = 1/2$ on a 2D square lattice.
+In Meeting 004 we proved symbolically (`SymPy`) and verified in `SciPy` how crossed fields ($\mathbf{E} \perp \mathbf{B}$) split into bounded magnetic $\mathbf{E}\times\mathbf{B}$ drift ($E < cB$) and unbounded electric runaway ($E > cB$, **Lecture 009, Slide 10**).
 
-During **Meeting 005 (Part II)**, we solve and analyze the **exact 2D Ising Model** using **high-performance compiled C libraries (`gcc -O3 -shared -fPIC` + `ctypes`)** combined with **`SymPy`**, **`SciPy`**, and **`Matplotlib`**:
+In real industrial R&D, engineers simulate millions of relativistic steps across wide field scans and spatially non-uniform magnetic channels:
+* **Space Propulsion & Fusion (Particle-in-Cell Codes):** Industrial simulators (`WarpX`, `OSIRIS`, Hall-thruster digital twins) never use standard RK4 for long magnetic confinement because non-symplectic RK4 artificially damps cyclotron orbits. Instead, they use a compiled C/C++ **Relativistic Boris Pusher** (1970), which preserves phase-space volume (Liouville's theorem, **Lecture 003 Slide 15**) and keeps energy error bounded indefinitely!
+* **High-Voltage Magnetic Insulation & Magnetrons:** Designing magnetron anodes and pulsed-power vacuum transmission lines requires mapping the exact magnetic-insulation breakdown threshold $y_{\max}(E/cB)$ where electrons bridge the electrode gap.
+* **Plasma Current Generation ($\mathbf{E}\times\mathbf{B}$ vs. $\nabla B$ Drift):** Understanding why uniform $\mathbf{E}\times\mathbf{B}$ moves ions and electrons together, whereas a magnetic gradient $\nabla B$ separates $+q$ and $-q$ into opposite directions, explains ring currents in Earth's Van Allen radiation belts (satellite electronics shielding) and curved magnetron racetracks.
 
-1. **Derive Onsager's exact 2D critical temperature and spontaneous magnetization in `SymPy`** using Kramers–Wannier self-duality $\sinh\left(\frac{2J}{k_B T_c}\right) = 1 \implies \frac{k_B T_c}{J} = \frac{2}{\ln(1+\sqrt{2})} \approx 2.269185$ and verify the exact critical exponent $\beta = 1/8 = 0.125$.
-2. **Compile and benchmark a C Markov Chain Monte Carlo (MCMC) engine (`solver/ising_c.c` $\to$ `libising_c.so`)** implementing both:
-   * The **Metropolis–Hastings Single-Spin Flip Algorithm** (with precomputed Boltzmann lookup tables), and
-   * The **Wolff Single-Cluster Algorithm** (which flips entire Fortuin–Kasteleyn correlated domains at once to eliminate **critical slowing down** near $T_c$),
-   achieving a **$>230\times$ speedup** over pure Python!
-3. **Analyze the 2D Phase Transition and Critical Phenomena (`SciPy` + `Matplotlib`)**:
-   * Measure internal energy $\langle e \rangle(T)$, spontaneous magnetization $\langle |m| \rangle(T)$, specific heat $c_V(T)$, magnetic susceptibility $\chi(T)$, and the Binder cumulant $U_4(T)$ via the **fluctuation–dissipation theorem**,
-   * Visualize 2D spin domain snapshots below, at, and above $T_c$, and extract the correlation length $\xi(T)$ from the spin–spin correlation function $G(r)$ using `scipy.optimize.curve_fit`.
+In **Meeting 005** (`005/`), you will benchmark the compiled C Relativistic Boris library (`60x–140x` faster than `SciPy`) and solve **2 explicit problems**.
 
 ---
 
@@ -25,77 +21,101 @@ During **Meeting 005 (Part II)**, we solve and analyze the **exact 2D Ising Mode
 
 | File | Purpose |
 | :--- | :--- |
-| [`solver/ising_c.c`](./solver/ising_c.c) | Compiled C library (`libising_c.so`) implementing a fast 64-bit Xorshift64* PRNG, Metropolis single-spin sweeps, Wolff cluster updates, thermodynamic observable accumulation ($\langle e \rangle, \langle |m| \rangle, c_V, \chi, U_4$), and the 2D spatial spin–spin correlation function $G(r)$. |
-| [`ising_2d_monte_carlo.py`](./ising_2d_monte_carlo.py) | Symbolic `SymPy` analysis of Kramers–Wannier duality and Onsager's formula; Python vs. C Monte Carlo speedup benchmark; 26-temperature phase-transition scan; domain visualization; and correlation-length fitting via `scipy.optimize.curve_fit`. |
+| [`solver/lorentz_pusher.c`](./solver/lorentz_pusher.c) | Compiled C shared library implementing 3D relativistic `integrate_lorentz_rk4`, time-symmetric volume-preserving `integrate_lorentz_boris`, and ensemble `batch_drift_boris`, supporting magnetic gradient $B_z(y) = B_0(1 + \alpha_{\text{grad}} y)$. |
+| [`lorentz_c_benchmark.py`](./lorentz_c_benchmark.py) | Compiles `lorentz_pusher.c` via `../002/ccompiler.py`, exposes the ready-to-use wrapper `simulate_lorentz_c(...)`, benchmarks `SciPy` vs. C `RK4` & `Boris`, and saves `lorentz_boris_benchmark.png`. |
 
-### Running the Script
+---
 
+## 3. Step-by-Step First Run & C Wrapper Cheat Sheet
+
+### Step 1 — Run the Benchmark Script
 ```bash
-python3 ising_2d_monte_carlo.py
+cd 005
+python3 lorentz_c_benchmark.py --no-show
+```
+Expected console sanity check:
+* `liblorentz_pusher.so` compiles cleanly with `gcc -O3 -Wall -Wextra -pedantic -shared -fPIC -lm`,
+* `Compiled C Relativistic Boris` runs **60x–140x faster** than `SciPy solve_ivp (DOP853)` with `Max position diff < 1e-4`,
+* Saves 3-panel plot `lorentz_boris_benchmark.png` showing 3D helical drift, bounded Boris energy vs. drifting RK4 energy at $\Delta t = 0.25$, and 24-particle universal drift.
+
+### Step 2 — Calling the Compiled C Solver in One Line
+[`lorentz_c_benchmark.py`](./lorentz_c_benchmark.py) provides `simulate_lorentz_c(...)`, which automatically converts initial 3D velocity `v0` ($|\mathbf{v}_0| < c$) into relativistic momentum $\mathbf{p}_0 = \gamma_0 m\mathbf{v}_0$ and allocates all contiguous `float64` `ctypes` buffers for you:
+```python
+from lorentz_c_benchmark import load_lorentz_c_library, simulate_lorentz_c
+
+lib = load_lorentz_c_library()
+res = simulate_lorentz_c(
+    lib,
+    r0=[0.0, 0.0, 0.0],
+    v0=[0.0, 0.4, 0.0],          # 3D velocity (must satisfy |v0| < c)
+    E_vec=[0.0, 0.25, 0.0],
+    B_vec=[0.0, 0.0, 1.0],
+    dt=0.01,
+    n_steps=20000,
+    q=1.0, m=1.0, c=1.0,
+    grad_B=0.0,                  # B_z(y) = B0 * (1 + grad_B * y)
+    method="boris",              # "boris" (volume-preserving) or "rk4"
+)
+# Returned dictionary keys: res["t"], res["r"] (shape N+1 x 3), res["v"], res["p"], res["gamma"]
 ```
 
 ---
 
-## 3. Theoretical & Computational Formulation
+## 4. How the Relativistic Boris Algorithm Preserves Phase-Space Volume
 
-### A. Why Compiled C Libraries Are Essential for 2D Lattice Models
-On an $L \times L$ square lattice ($N = L^2$ spins), the number of microstates is $2^N$. Even for a modest $L = 32$ ($N = 1024$), $2^{1024} \approx 1.8 \times 10^{308}$ states cannot be enumerated. Instead, we sample configurations $\{s_{i,j}\}$ according to the canonical Boltzmann probability distribution:
-$$P(\{s_{i,j}\}) = \frac{1}{Z} e^{-\beta \mathcal{H}(\{s_{i,j}\})}, \qquad \mathcal{H} = -J \sum_{\langle (i,j),(i',j') \rangle} s_{i,j}s_{i',j'} - h \sum_{i,j} s_{i,j}.$$
-One **Monte Carlo Sweep (MCS)** performs $N = L^2$ single-spin flip trials. A temperature scan across 26 temperatures with thousands of sweeps per temperature requires nearly $10^8$ local updates — taking several minutes in pure Python, but less than **0.6 seconds** in our compiled C library [`solver/ising_c.c`](./solver/ising_c.c)!
-
----
-
-### B. Metropolis–Hastings vs. Wolff Cluster Monte Carlo Algorithms
-
-#### 1. Metropolis–Hastings Single-Spin Flip
-Selecting a random site $(i, j)$ with spin $s_{i,j} \in \{-1, +1\}$ and nearest-neighbor sum $S_{\text{nn}} = s_{i+1,j} + s_{i-1,j} + s_{i,j+1} + s_{i,j-1} \in \{-4, -2, 0, +2, +4\}$ (with periodic boundary conditions on an $L\times L$ torus), flipping $s_{i,j} \to -s_{i,j}$ changes the energy by:
-$$\Delta E = 2 s_{i,j} \left(J S_{\text{nn}} + h\right).$$
-To satisfy **detailed balance** $P(\mu) W(\mu \to \nu) = P(\nu) W(\nu \to \mu)$, we accept the flip with probability:
-$$W(s_{i,j} \to -s_{i,j}) = \min\left(1, e^{-\beta \Delta E}\right).$$
-When $h = 0$, $\Delta E$ takes only 5 discrete values ($\{-8J, -4J, 0, +4J, +8J\}$), allowing `ising_metropolis_sweeps_2d` in [`solver/ising_c.c`](./solver/ising_c.c) to precompute $e^{-\beta\Delta E}$ in a lookup table and avoid calling `exp()` inside the inner loop!
-
-#### 2. Critical Slowing Down & The Wolff Single-Cluster Algorithm
-Near the critical temperature $T_c$, spin fluctuations correlate over a diverging correlation length $\xi(T) \sim |T - T_c|^{-\nu}$ ($\nu = 1$ in 2D). Local single-spin flips take a relaxation time $\tau_{\text{int}} \sim \xi^z \sim L^z$ with dynamical exponent $z_{\text{Metropolis}} \approx 2.17$ to decorrelate large domains (**critical slowing down**).
-
-The **Wolff cluster algorithm** (`ising_wolff_steps_2d` in [`solver/ising_c.c`](./solver/ising_c.c)) overcomes this by growing a connected cluster of parallel spins starting from a random seed spin $s_{\text{seed}}$, recursively adding aligned neighbors ($s_{\text{nb}} = s_{\text{seed}}$) with the **Fortuin–Kasteleyn bond probability**:
-$$P_{\text{add}} = 1 - e^{-2\beta J},$$
-and flipping the entire cluster in a single step ($z_{\text{Wolff}} \approx 0.25$).
+Inside [`solver/lorentz_pusher.c`](./solver/lorentz_pusher.c), `integrate_lorentz_boris` advances $(\mathbf{r}^n, \mathbf{p}^n) \to (\mathbf{r}^{n+1}, \mathbf{p}^{n+1})$ via a time-symmetric Strang splitting:
+1. **Half position drift:** $\mathbf{r}^{n+1/2} = \mathbf{r}^n + \frac{\Delta t}{2}\frac{\mathbf{p}^n}{m\gamma(\mathbf{p}^n)}$.
+2. **Half electric kick:** $\mathbf{p}^- = \mathbf{p}^n + \frac{q\Delta t}{2}\mathbf{E}$.
+3. **Exact magnetic rotation at $\mathbf{B}(\mathbf{r}^{n+1/2})$:** With $\gamma^- = \sqrt{1 + |\mathbf{p}^-|^2/(mc)^2}$ and $\mathbf{t} = \frac{q\Delta t}{2m\gamma^-}\mathbf{B}$, $\mathbf{s} = \frac{2\mathbf{t}}{1 + |\mathbf{t}|^2}$:
+   $$\mathbf{p}' = \mathbf{p}^- + \mathbf{p}^- \times \mathbf{t}, \qquad \mathbf{p}^+ = \mathbf{p}^- + \mathbf{p}' \times \mathbf{s}.$$
+   Because this Cayley transform is an **exact orthogonal 3D rotation**, $|\mathbf{p}^+| = |\mathbf{p}^-|$ holds to machine precision for *any* $\Delta t$, preventing artificial magnetic heating or damping!
+4. **Second half electric kick & half position drift:** $\mathbf{p}^{n+1} = \mathbf{p}^+ + \frac{q\Delta t}{2}\mathbf{E}$, followed by $\mathbf{r}^{n+1} = \mathbf{r}^{n+1/2} + \frac{\Delta t}{2}\frac{\mathbf{p}^{n+1}}{m\gamma(\mathbf{p}^{n+1})}$.
 
 ---
 
-### C. Onsager's Exact Solution & Fluctuation–Dissipation Observables
-By mapping the high-temperature expansion of the 2D square-lattice partition function to its low-temperature dual lattice (**Kramers & Wannier, 1941**), the unique self-dual critical point $K_c = \frac{J}{k_B T_c}$ satisfies:
-$$\sinh\left(\frac{2J}{k_B T_c}\right) = 1 \implies \frac{k_B T_c}{J} = \frac{2}{\ln(1 + \sqrt{2})} \approx 2.2691853.$$
-In 1944, **Lars Onsager** solved the 2D zero-field transfer matrix exactly, and **C. N. Yang (1952)** proved the exact spontaneous magnetization formula for $T < T_c$:
-$$m_{\text{Onsager}}(T) = \left[1 - \sinh^{-4}\left(\frac{2J}{k_B T}\right)\right]^{1/8} \propto (T_c - T)^{\beta}, \qquad \beta = \frac{1}{8} = 0.125.$$
+## 5. Problems for Students (2 Problems)
 
-In our Monte Carlo simulations, response functions are obtained directly from thermal fluctuations without numerical differentiation (**Fluctuation–Dissipation Theorem**):
-* **Specific Heat per Spin:**
-  $$\frac{c_V(T)}{k_B} = \beta^2 N \left(\langle e^2 \rangle - \langle e \rangle^2\right) \propto \ln|T - T_c| \quad (\alpha = 0),$$
-* **Magnetic Susceptibility:**
-  $$\chi(T) = \beta N \left(\langle m^2 \rangle - \langle |m| \rangle^2\right) \propto |T - T_c|^{-\gamma} \quad \left(\gamma = \frac{7}{4} = 1.75\right),$$
-* **Binder Fourth-Order Cumulant:**
-  $$U_4(L, T) = 1 - \frac{\langle m^4 \rangle}{3\langle m^2 \rangle^2},$$
-  which approaches $U_4 \to \frac{2}{3}$ in the ordered ferromagnetic phase ($T \ll T_c$), $U_4 \to 0$ in the Gaussian paramagnetic phase ($T \gg T_c$), and becomes independent of system size $L$ right at the critical point $T = T_c$!
+Work in dimensionless units $m = 1, c = 1, B_0 = 1$. Create `my_lab005.py` inside `005/` to solve the **2 problems** below.
+
+### Problem 1: Magnetic Confinement Breakdown Across the $E_y / (cB_z) = 1$ Threshold
+
+In a magnetron or magnetically insulated diode of anode-cathode gap $d$, electrons emitted from rest at the cathode ($y = 0$) are prevented from reaching the anode ($y = d$) only if their peak cycloid height $y_{\max}$ stays below $d$.
+
+**Step-by-step instructions:**
+1. **Quick symbolic formula (`SymPy`):**
+   * Recall from Class 004 Problem 2 that for $\eta = E_y / (cB_z) < 1$, boosting to $S'$ ($\beta = \eta$, $\gamma_B = 1/\sqrt{1-\eta^2}$) turns the cycloid from rest into a circle of radius $R' = \frac{\gamma_B^2 m c \eta}{|q| B_z}$, and transverse coordinate $y' = y$ is unchanged by an $x$-boost.
+   * Use `SymPy` in 3 lines to simplify $y_{\max}(\eta) = 2R'$ and print the exact analytical formula:
+     $$y_{\max}(\eta) = \frac{2mc}{|q|B_z}\frac{\eta}{1 - \eta^2} \qquad (\eta < 1),$$
+     which diverges as $\eta \to 1^-$!
+2. **Fast parameter scan in compiled C:**
+   * Import `load_lorentz_c_library` and `simulate_lorentz_c` from `lorentz_c_benchmark.py`.
+   * Scan 28 dimensionless field ratios `eta_vals = np.linspace(0.08, 1.35, 28)` with `r0 = [0, 0, 0]`, `v0 = [0, 0, 0]`, `E_vec = [0, eta, 0]`, `B_vec = [0, 0, 1.0]`, `dt = 0.02`, `n_steps = 12000` ($t_{\max} = 240$, taking `< 40 ms` total in C!).
+   * For each `eta`, record:
+     * Average $x$-drift velocity `avg_vx = res["r"][-1, 0] / res["t"][-1]`,
+     * Maximum transverse excursion `y_max = np.max(res["r"][:, 1])`.
+3. **Visualization (`Matplotlib`):** Create a 2-panel figure (`problem1_confinement_breakdown.png`) with vertical dashed line at the light-like threshold $\eta = 1.0$:
+   * **Left panel:** Numerical $\langle v_x \rangle / c$ vs. $\eta$ overlaid on the linear drift law $\langle v_x \rangle / c = \eta$ for $\eta < 1$ (showing linear agreement up to $\eta = 1$, followed by bending below $1$ when $\eta > 1$ because $v_y \to c$ steals speed budget under $v_x^2 + v_y^2 < c^2$!).
+   * **Right panel:** `plt.semilogy` of numerical $y_{\max}(\eta)$ vs. $\eta$, overlaid on the exact analytical curve $2\eta / (1 - \eta^2)$ for $\eta < 0.98$.
+4. **Sanity check:** At $\eta = 0.6$, numerical $y_{\max}$ should match `2 * 0.6 / (1 - 0.36) = 1.8750` to `< 1e-3`!
 
 ---
 
-## 4. Tasks for Students
+### Problem 2: Charge-Blind $\mathbf{E}\times\mathbf{B}$ Drift vs. Charge-Separating $\nabla B$ Gradient Drift
 
-### Task 1: Finite-Size Scaling & Pinpointing $T_c$ via the Binder Cumulant $U_4(L, T)$
-1. Using `lib.ising_measure_thermodynamics_2d` (which returns the Binder cumulant $U_4$ in `obs[4]`), run temperature scans in the critical window $T \in [2.15, 2.40]\,J/k_B$ for three system sizes $L \in \{16, 32, 48\}$.
-2. Plot $U_4(L, T)$ vs. $T$ for all three lattice sizes on the same axes and verify that the three curves intersect at a common point $(T_c, U_4^*)$ matching Onsager's exact critical temperature $T_c \approx 2.269\,J/k_B$!
-3. Also plot the peak height of the magnetic susceptibility $\chi_{\max}(L)$ vs. $L$ on a `loglog` scale and verify the finite-size scaling power law $\chi_{\max}(L) \propto L^{\gamma/\nu} = L^{7/4} = L^{1.75}$.
+Compare how a **positive ion/positron** (`q = +1.0, m = 1.0`) and a **negative electron** (`q = -1.0, m = 1.0`) drift in a uniform crossed electric field versus a spatially non-uniform magnetic field $B_z(y) = B_0(1 + \alpha_{\text{grad}} y)$.
 
-### Task 2: Dynamic Magnetic Hysteresis & Nucleation in the 2D Ising Model
-1. Fix the temperature in the ferromagnetic phase at $T = 1.65\,J/k_B < T_c$ on an $L = 48$ lattice.
-2. Cycle the external magnetic field $h$ smoothly from $h = +0.6\,J$ down to $h = -0.6\,J$ and back to $+0.6\,J$ in steps of $\Delta h = 0.025\,J$, performing 40 Metropolis sweeps (`lib.ising_metropolis_sweeps_2d`) at each field value and recording the signed magnetization $m(h) = \frac{1}{N}\sum_{i,j} s_{i,j}$.
-3. Plot the resulting 2D Monte Carlo hysteresis loop $m(h)$ alongside the Mean-Field hysteresis curve from Lab 004, and explain why the 2D coercive field is smaller than the Mean-Field spinodal prediction (thermal nucleation and growth of droplets of the opposite spin!).
-
-### Task 3: Correlation Length Divergence $\xi(T)$ across the Phase Transition
-1. Extend `run_domains_and_correlations()` in [`ising_2d_monte_carlo.py`](./ising_2d_monte_carlo.py) to measure the connected correlation function $G(r)$ and fit the correlation length $\xi(T)$ using `scipy.optimize.curve_fit` across 15 temperatures in $T \in [1.5, 3.5]\,J/k_B$ on an $L = 64$ lattice.
-2. Plot $\xi(T)$ vs. $T$ and verify that $\xi(T)$ peaks sharply at $T = T_c$, whereas at $T = T_c$ itself $G(r)$ follows a scale-invariant power-law decay $G(r) \propto r^{-\eta}$ with critical exponent $\eta = 1/4 = 0.25$.
-
-### Task 4: Antiferromagnetic 2D Ising Model & Staggered Magnetization (Optional / Bonus)
-1. Set $J = -1.0$ (antiferromagnetic coupling) in `lib.ising_metropolis_sweeps_2d` on an $L = 32$ square lattice at low temperature $T = 1.2\,|J|/k_B$ ($h = 0$).
-2. Visualize the resulting spin configuration `spins[i, j]` (observing the checkerboard Néel ground state $s_{i,j} = (-1)^{i+j}$), and define the **staggered magnetization** $m_{\text{stag}} = \frac{1}{N}\left|\sum_{i,j} (-1)^{i+j} s_{i,j}\right|$ to show that on a bipartite square lattice at $h = 0$, the antiferromagnet has the exact same critical temperature $T_c \approx 2.269\,|J|/k_B$ as the ferromagnet!
+**Step-by-step instructions:**
+1. Set common launch conditions at the origin `r0 = [0.0, 0.0, 0.0]` with initial velocity purely along $+\hat{\mathbf{y}}$: `v0 = [0.0, 0.40, 0.0]`, `dt = 0.01`, `n_steps = 20000` ($t_{\max} = 200.0$), `B_vec = [0.0, 0.0, 1.0]`.
+2. Run **Case A — Pure $\mathbf{E}\times\mathbf{B}$ Drift (`E_vec = [0.0, 0.20, 0.0], grad_B = 0.0`):**
+   * Call `simulate_lorentz_c(..., q=+1.0, ...)` and `simulate_lorentz_c(..., q=-1.0, ...)`.
+   * Print `avg_vx = res["r"][-1, 0] / res["t"][-1]` for both charges.
+   * **Sanity check:** Both $+q$ and $-q$ drift in the **same $+x$ direction** with $\langle v_x \rangle \approx +0.200$ (opposite gyration sense, identical guiding-center translation $\implies$ zero net drift current in a neutral plasma!).
+3. Run **Case B — Pure $\nabla B$ Magnetic-Gradient Drift (`E_vec = [0.0, 0.0, 0.0], grad_B = 0.15`):**
+   * Call `simulate_lorentz_c(..., q=+1.0, E_vec=[0,0,0], grad_B=0.15)` and `simulate_lorentz_c(..., q=-1.0, E_vec=[0,0,0], grad_B=0.15)`.
+   * Print `avg_vx` for both charges and compare its magnitude against the first-order relativistic guiding-center estimate:
+     $$|v_{\nabla B}| \approx \frac{1}{2}\gamma_0 v_\perp R_L \frac{|\nabla B|}{B_0} = \frac{\gamma_0 m v_\perp^2 \alpha_{\text{grad}}}{2|q|B_0},$$
+     where $v_\perp = 0.40$, $\gamma_0 = 1/\sqrt{1 - 0.40^2} \approx 1.0911$, giving $|v_{\nabla B}| \approx 0.0131$.
+   * **Sanity check:** Because initial $v_y(0) > 0$ makes both $+q$ and $-q$ sweep through identical $y$-intervals symmetrically, $+q$ and $-q$ drift with **equal speed in opposite directions** ($x_+(t) = -x_-(t)$, with $\langle v_{x,+} \rangle \approx -0.013$ and $\langle v_{x,-} \rangle \approx +0.013$), separating positive and negative charges!
+4. **Visualization (`Matplotlib`):** Create a 2-panel figure (`problem2_ExB_vs_gradB_drift.png`):
+   * **Left panel:** $(x(t), y(t))$ trajectories over the first `t <= 45` for $+q$ (blue) and $-q$ (red) in Case A (Pure $\mathbf{E}\times\mathbf{B}$ — co-drifting along $+x$).
+   * **Right panel:** $(x(t), y(t))$ trajectories over the full `t <= 200` for $+q$ (blue) and $-q$ (red) in Case B (Pure $\nabla B$ — counter-drifting along $-x$ and $+x$).
