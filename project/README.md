@@ -89,3 +89,23 @@ You may choose one of the **15 curated topics** below (each comes directly from 
     * Combine the quadrupole potential $\phi(\rho, z) = \frac{V_0}{2d^2}\left(z^2 - \frac{1}{2}\rho^2\right)$ ($\nabla^2\phi = 0$) with uniform $\mathbf{B} = B_0\hat{\mathbf{z}}$ ($A_\varphi = \frac{1}{2}\rho B_0$). Derive the cylindrical EOMs in `SymPy`, integrate in C, and decompose the 3D trajectory into **cyclotron**, **axial**, and **magnetron** eigenmodes (**Industrial link:** trapped-ion quantum processors & ultra-high-resolution FT-ICR pharmaceutical mass spectrometry).
 15. **Liénard–Wiechert Retarded Fields, Synchrotron Headlight Cone & Relativistic Light Sail (Lecture 010, Slides 10–16):**
     * Choose either: *(a)* compiling a C 2D retarded-time & Liénard–Wiechert field solver ($c(t - t_r) = |\mathbf{r} - \mathbf{r}_q(t_r)|$) to visualize the expanding causal radiation kink of a stopped relativistic charge and the $1/\gamma$ synchrotron headlight cone (**Industrial link:** industrial X-ray CT tubes & SOLARIS synchrotron beamlines); or *(b)* combining Poynting radiation pressure $2\langle S\rangle/c$ with relativistic Doppler shift in C to simulate a laser-pushed spacecraft light sail (**Industrial link:** solar-sail astrodynamics & GNSS solar-pressure orbit corrections).
+
+---
+
+## 5. Explicit 5-Step Project Execution Checklist
+
+Follow these five concrete steps so your project stays clean, fast, and stress-free:
+
+1. **Step 1 — Pick and Narrow Your Model (15 min):**
+   * Pick one topic from Section 4 (or confirm your own idea with the instructor) and fix concrete dimensionless parameters (e.g. $m = 1, g = 1, \ell = 1$ or $m = 1, q = 1, c = 1, B_0 = 1$) before writing C code.
+2. **Step 2 — Write the `SymPy` Derivation Script (~30–50 lines):**
+   * Derive the equations of motion (or field relations) symbolically, print at least one conserved quantity (energy $E$, canonical momentum $p_\varphi / P_x$, or field invariant) or analytical limiting case, and verify dimensions/signs.
+3. **Step 3 — Prototype One Reference Run in `SciPy` (~30 lines):**
+   * Solve one trajectory or coarse grid using `scipy.integrate.solve_ivp` (`DOP853`, `rtol=1e-9`) or `scipy.sparse.linalg.spsolve`, and check that your conserved quantity stays constant (`< 1e-8`).
+4. **Step 4 — Move the Core Loop to Compiled C (`gcc -O3 -shared -fPIC` + `ctypes`):**
+   * Copy [`../002/ccompiler.py`](../002/ccompiler.py) (or import it via `sys.path`), compile your `.c` solver into a `.so` library, verify that the C output agrees with `SciPy` on the same initial condition, and time both with `time.perf_counter()` to fill in the benchmark table.
+5. **Step 5 — Generate 2–4 Figures & Fill Out the Report Template:**
+   * Save publication-quality figures (`dpi=160`, labeled axes with units, clear legends, grid), copy [`report_template_en.md`](./report_template_en.md) or [`report_template_pl.md`](./report_template_pl.md), fill in the five sections, and verify everything runs cleanly from a fresh terminal:
+     ```bash
+     python3 your_project_script.py --no-show
+     ```
