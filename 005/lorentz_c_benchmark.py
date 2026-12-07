@@ -163,7 +163,7 @@ def run_benchmark_and_plots(save_path: str = "lorentz_boris_benchmark.png") -> N
     print(f"  Max position diff (SciPy vs Boris): {max_diff:.3e}")
 
     # --- 2. Long-Time Coarse-Step Stability (Boris vs RK4) ---
-    dt_coarse = 0.15
+    dt_coarse = 0.25
     n_coarse = 40000
     res_b_long = simulate_lorentz_c(lib, r0, [0.55, 0.0, 0.2], [0.0, 0.30, 0.0], B_vec, dt_coarse, n_coarse, method="boris")
     res_r_long = simulate_lorentz_c(lib, r0, [0.55, 0.0, 0.2], [0.0, 0.30, 0.0], B_vec, dt_coarse, n_coarse, method="rk4")
