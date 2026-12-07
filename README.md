@@ -37,11 +37,11 @@ Instead of starting directly with low-level C memory management and manual point
          ┌───────┴───────┐
          ▼               ▼
 [3a. SciPy Prototyping] [3b. Compiled C Library (gcc -O3 -shared -fPIC + ctypes)]
-  solve_ivp / sparse      50x–150x speedup for long trajectories, N-body & PDEs
+  solve_ivp / eigh        50x–150x speedup for long trajectories, ensembles & N-body
          └───────┬───────┘
                  ▼
 [4. Physical Analysis & Visualization in Matplotlib]
-  Phase portraits, Poincaré sections, 3D trajectories, vector fields & animations
+  Phase portraits, Poincaré sections, 3D trajectories, Lorentz boosts & animations
 ```
 
 ---
@@ -51,10 +51,10 @@ Instead of starting directly with low-level C memory management and manual point
 | Meeting | Directory | Title & Core Focus | Lecture Alignment | Syllabus Laboratory Topic Covered |
 | :---: | :--- | :--- | :--- | :--- |
 | **001** | [`001/`](./001/README.md) | **Symbolic Theoretical Physics & Phase-Space Visualization (`SymPy` + `Matplotlib`)** | Lectures 001–003 (Euler–Lagrange eqs., simple pendulum, bead on a rotating hoop, Legendre transform, phase portraits) | Analytical/symbolic derivation of EOMs, effective potentials, bifurcation analysis, and phase portraits |
-| **002** | [`002/`](./002/README.md) | **Numerical Integration (`SciPy`) & Accelerating Calculations with Compiled C Libraries (`gcc` + `ctypes`)** | Lectures 001, 003, 004 (Double pendulum, Hamilton's eqs., energy conservation, chaos & Poincaré sections) | Bridging `SymPy` (`ccode` / `LagrangesMethod`) with `scipy.integrate.solve_ivp` and compiled C shared libraries (`libsolver.so`) |
-| **003** | [`003/`](./003/README.md) | **Physical Problems I: Constrained Single-Particle Motion & Many Interacting Particles** | Lectures 002–004 (Lagrange multipliers, particle sliding off a sphere, Swinging Atwood Machine, coupled systems) | *(1)* Solving EOM of a single particle with imposed spatial constraints; *(3)* Solving EOMs of many interacting particles ($N$ coupled 2D oscillators) |
-| **004** | [`004/`](./004/README.md) | **Physical Problems II: The Ising Model I — Physical Derivation, Exact 1D Transfer Matrix & Variational Mean-Field Theory** | Lectures 001–003, 009 (Magnetic dipoles in external fields, lattice-gas isomorphism, variational principle $\delta F = 0$, bifurcation & Landau theory) | Deriving the Ising Hamiltonian from dipole electrodynamics & lattice gases (`SymPy`), exact 1D Transfer Matrix solution, and variational Curie–Weiss / Landau mean-field theory (`SciPy` + `Matplotlib`) |
-| **005** | [`005/`](./005/README.md) | **Physical Problems III: The Ising Model II — 2D Phase Transition, Compiled C Monte Carlo (`Metropolis` & `Wolff`), Onsager Solution & Critical Phenomena** | Lectures 002, 003, 009 (Symmetry breaking, statistical ensembles, spatial correlations & field fluctuations) | Solving the 2D Ising Model via high-speed compiled C libraries (`libising_c.so`, $>230\times$ speedup), Metropolis & Wolff cluster algorithms, Onsager's exact $T_c$, and critical exponents ($\beta, \gamma, \nu, \eta$) |
+| **002** | [`002/`](./002/README.md) | **Numerical Integration (`SciPy`) & Accelerating Calculations with Compiled C Libraries (`gcc` + `ctypes`)** | Lectures 001, 003, 004 (Double pendulum, Hamilton's eqs., Liouville's theorem, chaos & Poincaré sections) | Bridging `SymPy` (`ccode` / `LagrangesMethod`) with `scipy.integrate.solve_ivp` and compiled C shared libraries (`libsolver.so`); 2 focused student problems |
+| **003** | [`003/`](./003/README.md) | **Physical Problems I: Constrained Single-Particle Motion & Many Interacting Particles** | Lectures 002–004 (Lagrange multipliers, particle sliding off a sphere, Swinging Atwood Machine, coupled systems) | *(1)* Solving EOM of a single particle with imposed spatial constraints; *(3)* Solving EOMs of many interacting particles ($N$ coupled 2D oscillators); 2 focused student problems |
+| **004** | [`004/`](./004/README.md) | **Physical Problems II: Charged Particle in Crossed E and B Fields I — Field Tensor, Lorentz Boosts & Wien Velocity Filter** | Lectures 006 & 009 (Relativistic action, field tensor $F^{\mu\nu}$, invariants $B^2 - E^2/c^2$, $\mathbf{E}\cdot\mathbf{B}$, Lorentz field transformation & $\mathbf{E}\times\mathbf{B}$ drift) | *(2)* Relativistic charged particle in external electromagnetic fields (`SymPy` + `SciPy`), Wien ion-beam filter & pure-magnetic boost frame $S^\prime$; 2 focused student problems |
+| **005** | [`005/`](./005/README.md) | **Physical Problems III: Charged Particle in Crossed E and B Fields II — Compiled C Relativistic Boris Pusher, Confinement Breakdown & $\nabla B$ Drift** | Lectures 003, 006 & 009 (Liouville volume preservation, relativistic Lorentz dynamics, $E = cB$ confinement limit & inhomogeneous magnetic drift) | *(2)* High-speed 3D relativistic trajectories & ensembles in compiled C (`liblorentz_pusher.so`, 60x–140x speedup), Hall-thruster / magnetron breakdown & $\nabla B$ charge separation; 2 focused student problems |
 
 ---
 
@@ -67,32 +67,29 @@ Instead of starting directly with low-level C memory management and manual point
   2. *Bead on a Rotating Hoop* (Lecture 001 Ex. 2): Symbolic derivation of the effective potential $V_{\text{eff}}(\theta)$, critical angular velocity $\omega_c = \sqrt{g/R}$, and pitchfork bifurcation of equilibria.
   3. *Particle on a Sphere & Atwood Machine* (Lectures 002–004): Symbolic treatment of holonomic constraints with Lagrange multipliers $\lambda$ and canonical Poisson brackets $\{q_i, p_j\} = \delta_{ij}$.
 
-### Meeting 2: [`002/README.md`](./002/README.md) — `SciPy` and Compiling C Libraries for Python
-* **Goals:** Master numerical ODE integration with `scipy.integrate.solve_ivp` (`RK45`, `DOP853`, event detection), understand why pure Python loops and callback overhead limit performance, automatically generate C code from `SymPy` (`sympy.physics.mechanics.LagrangesMethod` + `ccode`), compile shared libraries (`.so`) using `gcc -O3 -shared -fPIC`, and invoke them from Python via `ctypes` (`np.ctypeslib.ndpointer`) for a **50x–150x speedup**.
-* **Physics Examples from Lectures:**
-  1. *Harmonic & Anharmonic Oscillator*: Stability comparison of explicit Euler, symplectic Velocity Verlet, 4th-order Runge–Kutta (RK4) in C, and adaptive `solve_ivp`.
-  2. *Plane Double Pendulum & Poincaré Sections* (Lecture 001 Ex. 3 & Lecture 003 Slide 16): Automated symbolic-to-C pipeline for the strongly coupled $2\times 2$ mass matrix $\mathbf{M}(\mathbf{q})\ddot{\mathbf{q}} = \mathbf{F}(\mathbf{q}, \dot{\mathbf{q}})$, wall-clock benchmark (`SciPy` vs. compiled C RK4), energy conservation verification, and generating a Poincaré section $(\theta_2, p_2)$ at $\theta_1 = 0, \dot{\theta}_1 > 0$ contrasting quasi-periodic and chaotic regimes.
+### Meeting 2: [`002/README.md`](./002/README.md) — `SciPy` and Compiling C Libraries for Python (2 Explicit Problems)
+* **Goals:** Master numerical ODE integration with `scipy.integrate.solve_ivp` (`RK45`, `DOP853`), compile C source files into shared libraries (`.so`) using `gcc -O3 -shared -fPIC`, pass contiguous `float64` `NumPy` arrays directly to C pointers via `ctypes` (`50x–150x` speedup), and follow an explicit `ctypes` troubleshooting guide.
+* **Physics Examples & 2 Student Problems:**
+  1. *Harmonic & Quartic Duffing Oscillator*: Stability comparison of Explicit Euler, symplectic Velocity Verlet, and RK4 in C (`simulate_1d_oscillator_c`), plus **Problem 1** verifying $\mathcal{O}(\Delta t^2)$ vs. $\mathcal{O}(\Delta t^4)$ energy-error scaling.
+  2. *Plane Double Pendulum & Poincaré Sections* (Lecture 001 Ex. 3 & Lecture 003 Slide 16): Automated `SymPy`-to-C pipeline, `SciPy` vs. C benchmark, regular/chaotic Poincaré sections, plus **Problem 2** measuring trajectory divergence ("butterfly effect") and the maximal Lyapunov exponent.
 
-### Meeting 3: [`003/README.md`](./003/README.md) — Constrained Single Particle & Many Interacting Particles
-* **Goals:** Apply the `SymPy` + `SciPy` + compiled `C` + `Matplotlib` toolkit to two core classical mechanics problem classes from the syllabus: (A) single particles subject to non-trivial spatial constraints and detachment conditions, and (B) many-body systems of $N$ coupled oscillators in 2D.
-* **Physics Problems:**
-  1. *Particle Sliding off a Sphere* (Lecture 002 Slide 18 & Lecture 003 Slide 5–6): Combining Lagrange multipliers $\lambda(\theta, \dot{\theta}) = mg\cos\theta - mR\dot{\theta}^2$ with `solve_ivp` root-finding events to detect the exact detachment angle $\cos\theta^* = 2/3$ ($\theta^* \approx 48.19^\circ$) and transition smoothly to free flight.
-  2. *Swinging Atwood Machine* (Lecture 004 Slide 12): Exploring the 2-DOF system in polar coordinates $(r, \theta)$, contrasting the integrable mass ratio $M/m = 3$ with chaotic orbits.
-  3. *Ring of $N$ Coupled 2D Oscillators*: Simulating $N$ masses connected by springs of equilibrium length $l_0$ and stiffness $k_i$ using a compiled C library (`particles_solver.c`) and `Matplotlib` animation (`animation.py`), plus normal-mode eigenfrequency analysis with `scipy.linalg.eigh`.
+### Meeting 3: [`003/README.md`](./003/README.md) — Constrained Single Particle & Many Interacting Particles (2 Explicit Problems)
+* **Goals:** Apply the `SymPy` + `SciPy` + compiled `C` + `Matplotlib` workflow to unilateral spatial constraints (relevant to robotic contact liftoff) and $N$-body coupled oscillator lattices (relevant to crystal defect modes and acoustic metamaterials).
+* **Physics Examples & 2 Student Problems:**
+  1. *Particle Sliding off a Sphere & Swinging Atwood Machine* (Lectures 002–004): Lagrange multiplier normal reaction $\lambda(\theta, \dot{\theta}) = mg\cos\theta - mR\dot{\theta}^2$ with `solve_ivp` terminal event detection, plus **Problem 1** mapping detachment angle $\theta^*(v_0)$ and landing range vs. initial top speed $v_0$.
+  2. *2D Ring of $N$ Coupled Oscillators in Compiled C*: `particles_solver.c` + `scipy.linalg.eigh` normal-mode dispersion, plus **Problem 2** isolating a localized high-frequency vibration mode around a single light mass defect (`masses[0] = 0.25`).
 
-### Meeting 4: [`004/README.md`](./004/README.md) — The Ising Model I: Physical Derivation, Exact 1D Transfer Matrix & Variational Mean-Field Theory
-* **Goals:** Derive the Ising Hamiltonian $\mathcal{H} = -J\sum_{\langle i,j \rangle} s_i s_j - h\sum_i s_i$ from microscopic physical models in `SymPy`, solve the 1D chain exactly via the Transfer Matrix method, and apply the variational principle ($\delta F = 0$) to analyze the ferromagnetic phase transition in dimensions $d \ge 2$.
-* **Physics Problems:**
-  1. *Physical Derivations in `SymPy`*: (A) From classical electrodynamics of magnetic dipoles with exchange coupling and strong uniaxial easy-axis crystal anisotropy in an external field $\mathbf{B}$; and (B) from the Grand Canonical Lattice Gas ($n_i \in \{0, 1\}$) via the mapping $n_i = (1 + s_i)/2$.
-  2. *Exact 1D Transfer Matrix Solution*: Diagonalizing the $2\times 2$ transfer matrix $\mathbf{T}$ in `SymPy` to obtain $Z_N = \text{Tr}(\mathbf{T}^N) = \lambda_+^N + \lambda_-^N$, internal energy $u(T)$, Schottky specific heat $c_V(T)$, magnetization $m(T, h)$, susceptibility $\chi(T)$, and correlation length $\xi(T)$, cross-checked against brute-force summation over $2^N$ microstates.
-  3. *Variational Mean-Field & Landau Theory*: Minimizing the Bragg–Williams free energy $f_{\text{MF}}(m) = u(m) - T s(m)$ in `SymPy` ($\partial f_{\text{MF}}/\partial m = 0 \implies m = \tanh(\beta(zJm + h))$), deriving the Landau expansion (`sp.series`) and critical exponents ($\beta = 1/2, \gamma = 1$), and solving for the double-well bifurcation and hysteresis loop with `scipy.optimize.brentq`.
+### Meeting 4: [`004/README.md`](./004/README.md) — Charged Particle in Crossed E and B Fields I (`SymPy` + `SciPy`, 2 Explicit Problems)
+* **Goals:** Connect covariant electrodynamics from **Lecture 006** and **Lecture 009 (Slide 10)** directly to industrial Hall-effect space thrusters, magnetron sputtering, and Wien ion-beam velocity filters.
+* **Physics Examples & 2 Student Problems:**
+  1. *Field Tensor $F^{\mu\nu}$, Lorentz Invariants & Landau-Gauge Lagrangian in `SymPy`*: Symbolic proof of invariance of $B^2 - E^2/c^2$ and $\mathbf{E}\cdot\mathbf{B}$, derivation of the boost $\beta = E/(cB)$ (or $cB/E$) eliminating $\mathbf{E}^\prime$ (or $\mathbf{B}^\prime$), and conservation of canonical momentum $P_x = \gamma m\dot{x} - qB_z y$.
+  2. *Three Crossed-Field Regimes in `SciPy`*: Comparing bounded $\mathbf{E}\times\mathbf{B}$ drift ($E < cB$), the light-like threshold ($E = cB$), and electric runaway ($E > cB$), followed by **Problem 1** (Wien velocity filter & charge/mass independence) and **Problem 2** (Lorentz-boosting the lab cycloid into an exact circle of radius $R^\prime = \gamma_B^2 m\beta c / (|q|B_z)$ in frame $S^\prime$).
 
-### Meeting 5: [`005/README.md`](./005/README.md) — The Ising Model II: 2D Phase Transition, Compiled C Monte Carlo, Onsager Solution & Critical Phenomena
-* **Goals:** Solve the full 2D square-lattice Ising Model using a compiled C Markov Chain Monte Carlo library (`solver/ising_c.c` $\to$ `libising_c.so`, achieving $>230\times$ speedup over pure Python), compare single-spin Metropolis updates with nonlocal Wolff cluster updates, and confront numerical results with Onsager's exact 2D analytical solution.
-* **Physics Problems:**
-  1. *Kramers–Wannier Duality & Onsager's Exact Solution in `SymPy`*: Deriving the exact 2D critical temperature $k_B T_c / J = \frac{2}{\ln(1+\sqrt{2})} \approx 2.2692$ from $\sinh(2J/k_B T_c) = 1$ and the exact spontaneous magnetization $m_{\text{Onsager}}(T) = [1 - \sinh^{-4}(2J/k_B T)]^{1/8}$ ($\beta = 1/8 = 0.125$ vs. Mean-Field $\beta_{\text{MF}} = 1/2$).
-  2. *High-Speed 2D Metropolis & Wolff Cluster Monte Carlo in C*: Measuring $\langle e \rangle(T)$, $\langle |m| \rangle(T)$, specific heat $c_V(T)$ ($\alpha = 0$ logarithmic peak), magnetic susceptibility $\chi(T)$ ($\gamma = 7/4$ divergence), and Binder's fourth-order cumulant $U_4(L, T)$.
-  3. *Spin Domains & Correlation Length $\xi(T)$*: Visualizing 2D spin domains below, at, and above $T_c$, computing the connected spin–spin correlation function $G(r) = \langle s_0 s_r \rangle - \langle s \rangle^2$ in C, and extracting $\xi(T)$ with `scipy.optimize.curve_fit`.
+### Meeting 5: [`005/README.md`](./005/README.md) — Charged Particle in Crossed E and B Fields II (`gcc` + `ctypes`, 2 Explicit Problems)
+* **Goals:** Compile a high-speed 3D relativistic particle pusher in C (`solver/lorentz_pusher.c` $\to$ `liblorentz_pusher.so`, **60x–140x faster** than `SciPy`), understand why industrial plasma/thruster simulators use the volume-preserving **Relativistic Boris Pusher** instead of non-symplectic RK4, and analyze inhomogeneous $\nabla B$ drifts.
+* **Physics Examples & 2 Student Problems:**
+  1. *Compiled C Relativistic Boris vs. RK4 Benchmark*: 3D helical $\mathbf{E}\times\mathbf{B}$ drift validation against `SciPy`, long-term coarse-step energy conservation, and a 24-particle C ensemble proving universal guiding-center drift $v_d = E_y/B_z$.
+  2. *2 Student Problems*: **Problem 1** maps magnetic-insulation confinement breakdown $y_{\max}(\eta) = \frac{2mc}{|q|B_z}\frac{\eta}{1-\eta^2}$ across $\eta = E_y/(cB_z) \in [0.08, 1.35]$; **Problem 2** contrasts charge-blind uniform $\mathbf{E}\times\mathbf{B}$ drift against charge-separating magnetic-gradient $\nabla B$ drift for $+q$ and $-q$.
 
 ---
 
@@ -115,9 +112,9 @@ However, the Debian packages `python3-venv` (`ensurepip`) and `python3-pip` are 
 Use one of the **three verified solutions** below on `taurus`:
 
 #### Solution 1: Run Directly with System `python3` (No Virtual Environment Needed)
-Because all four required libraries (`numpy`, `scipy`, `sympy`, `matplotlib`) are installed globally on `taurus`, you can run every script in `001/`–`005/` and `project/` directly:
+Because all four required libraries (`numpy`, `scipy`, `sympy`, `matplotlib`) are installed globally on `taurus`, you can run every script directly:
 ```bash
-python3 001/phase_portraits.py
+python3 001/phase_portraits.py --no-show
 ```
 
 #### Solution 2 (Recommended Virtual Environment): Install `uv` Locally in User-Space (`~/.local/bin`)
