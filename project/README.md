@@ -25,14 +25,14 @@ Every final project must integrate the four techniques learned in this course:
 2. **Reference Numerical Solution (`SciPy` — Meeting 002):**
    * Prototype and verify your equations using `scipy.integrate.solve_ivp`, `scipy.sparse.linalg.spsolve`, `scipy.linalg.eigh`, or `scipy.integrate.quad`.
 3. **High-Performance Compiled C Library (`gcc` + `ctypes` — Meeting 002):**
-   * Compile the core numerical solver (RK4, Velocity Verlet, or PDE relaxation) into a shared library (`.so`) using `gcc -O3 -shared -fPIC` (or [`CSharedLibraryCompiler`](../002/ccompiler.py)), invoke it from Python via `ctypes`, and include a wall-clock speedup benchmark against `SciPy` / pure Python.
+   * Compile the core numerical solver (RK4, Velocity Verlet, Relativistic Boris, or PDE relaxation) into a shared library (`.so`) using `gcc -O3 -shared -fPIC` (or [`CSharedLibraryCompiler`](../002/ccompiler.py)), invoke it from Python via `ctypes`, and include a wall-clock speedup benchmark against `SciPy` / pure Python.
 4. **Scientific Visualization & Physical Analysis (`Matplotlib` — Meetings 001–005):**
    * Produce clear, well-labeled figures (phase portraits, Poincaré sections, 3D trajectories, effective potentials, vector fields, and conservation-law error plots) and interpret the physical phenomena.
 
 ### Starter Template
 Run [`starter_pipeline.py`](./starter_pipeline.py) to see a complete, self-contained example of all four steps applied to the **Kapitza Vibrating-Pivot Inverted Pendulum**:
 ```bash
-python3 starter_pipeline.py
+python3 starter_pipeline.py --no-show
 ```
 
 ---
@@ -48,44 +48,44 @@ python3 starter_pipeline.py
 
 ---
 
-## 4. Suggested Original Project Topics
+## 4. Suggested Original Project Topics (15 Lecture-Derived Models)
 
-You may choose one of the **15 curated topics** below (each goes beyond the in-class examples while using the same toolkit) or propose your own original problem to the instructor:
+You may choose one of the **15 curated topics** below (each comes directly from Lectures 001–010 while going beyond the in-class exercises) or propose your own original problem to the instructor:
 
 ### Branch I: Classical Mechanics, Constraints & Nonlinear Dynamics (Lectures 001–004)
 
-1. **The Kapitza Pendulum — Dynamic Stabilization of an Inverted Pendulum** *(demonstrated in [`starter_pipeline.py`](./starter_pipeline.py); extend to phase portraits and stability diagrams in the $(a/\ell, \omega/\omega_0)$ parameter plane)*.
-2. **Bead on a Rotating Paraboloid or Ellipsoid with Frictionless/Coulomb Constraint:**
-   * Formulate $L(\rho, \varphi, \dot{\rho}, \dot{\varphi})$ for a particle constrained to $z = \alpha \rho^2$ rotating at $\Omega$ (or stationary with angular momentum $p_\varphi$), derive the normal reaction force $\lambda$ via Lagrange multipliers, and map stable circular orbits and radial oscillations.
+1. **The Kapitza Pendulum — Dynamic Stabilization of an Inverted Pendulum** *(demonstrated in [`starter_pipeline.py`](./starter_pipeline.py); extend to phase portraits and stability diagrams in the $(a/\ell, \omega/\omega_0)$ parameter plane; **Industrial link:** dynamic stabilization in precision vibration control & Paul traps)*.
+2. **Bead on a Rotating Paraboloid or Ellipsoid with Frictionless Constraint:**
+   * Formulate $L(\rho, \varphi, \dot{\rho}, \dot{\varphi})$ for a particle constrained to $z = \alpha \rho^2$ rotating at $\Omega$ (or stationary with angular momentum $p_\varphi$), derive the normal reaction force $\lambda$ via Lagrange multipliers, and map stable circular orbits and radial oscillations (**Industrial link:** centrifugal liquid-mirror telescopes & rotary separators).
 3. **The Restricted Three-Body Problem (Lagrange Points $L_1$–$L_5$ & Halo/Trojan Orbits):**
-   * Formulate the planar corotating Lagrangian of a test mass in the gravitational field of two massive primaries ($M_1, M_2$), find the 5 Lagrange equilibrium points symbolically/numerically, and use a compiled C RK4 solver to map tadpole and horseshoe orbits around $L_4, L_5$ and verify the **Jacobi integral**.
+   * Formulate the planar corotating Lagrangian of a test mass in the gravitational field of two massive primaries ($M_1, M_2$), find the 5 Lagrange equilibrium points symbolically/numerically, and use a compiled C RK4 solver to map tadpole and horseshoe orbits around $L_4, L_5$ and verify the **Jacobi integral** (**Industrial link:** deep-space station-keeping at Sun–Earth $L_2$, e.g. JWST & ESA Euclid).
 4. **Fermi–Pasta–Ulam–Tsingou (FPUT) Nonlinear Chain & Recurrence:**
-   * Extend the $N$-particle oscillator chain from Meeting 003 by adding cubic or quartic spring anharmonicity $V = \sum_i \left[\frac{1}{2}k(\Delta x_i)^2 + \frac{1}{3}\alpha(\Delta x_i)^3\right]$. Excite the fundamental normal mode ($n = 1$) in C and track the Fourier mode energies $E_n(t)$ over long times to observe **FPUT recurrence** instead of immediate thermal equipartition!
+   * Extend the $N$-particle oscillator chain from Meeting 003 by adding cubic or quartic spring anharmonicity $V = \sum_i \left[\frac{1}{2}k(\Delta x_i)^2 + \frac{1}{3}\alpha(\Delta x_i)^3\right]$. Excite the fundamental normal mode ($n = 1$) in C and track Fourier mode energies $E_n(t)$ over long times to observe **FPUT recurrence** (**Industrial link:** nonlinear acoustic waveguides & mechanical metamaterials).
 5. **Double Pendulum on a Movable Cart (3-DOF Coupled System):**
-   * A double pendulum suspended from a cart of mass $M$ free to slide horizontally without friction. Use `SymPy` (`LagrangesMethod`) to confirm conservation of total horizontal momentum $P_x$, eliminate the cart coordinate or solve the $3\times 3$ mass matrix in C, and compare Poincaré sections for heavy vs. light carts ($M/m \to \infty$ vs. $M/m = 1$).
+   * A double pendulum suspended from a cart of mass $M$ free to slide horizontally without friction. Use `SymPy` (`LagrangesMethod`) to confirm conservation of total horizontal momentum $P_x$, solve the $3\times 3$ mass matrix in C, and compare Poincaré sections for heavy vs. light carts (**Industrial link:** underactuated robotics, gantry crane payload sway control & humanoid balance).
 
 ### Branch II: Special Relativity & Relativistic Particle Dynamics (Lectures 005–006)
 
-6. **Relativistic Kepler Problem — Perihelion Precession from Special Relativity:**
-   * For a relativistic particle in an attractive Coulomb/Kepler potential $V(r) = -\kappa / r$, the Lagrangian in polar coordinates $(r, \varphi)$ is $L = -mc^2\sqrt{1 - (\dot{r}^2 + r^2\dot{\varphi}^2)/c^2} + \kappa/r$. Derive the EOMs in `SymPy`, prove that angular momentum $p_\varphi = \gamma mr^2\dot{\varphi}$ is conserved, and integrate in C to show that bound elliptical orbits precess at $\Delta\varphi = 2\pi\left(\frac{1}{\sqrt{1 - \kappa^2/(p_\varphi c)^2}} - 1\right)$ per revolution!
-7. **Relativistic Harmonic Oscillator — Amplitude-Dependent Period:**
-   * Formulate $L = -mc^2\sqrt{1 - \dot{x}^2/c^2} - \frac{1}{2}kx^2$, derive the relativistic Hamiltonian $H = \sqrt{m^2c^4 + p^2c^2} + \frac{1}{2}kx^2 = E$, plot the relativistic vs. classical phase portraits, and benchmark the period $T(E)$ as maximum velocity approaches $c$.
-8. **Relativistic Compton Scattering & Two-Body Decay Kinematics Visualizer (Lecture 006, Slides 19–22):**
-   * Use `SymPy` four-vector algebra ($p^\mu p_\mu = m^2c^2$) to derive the Compton wavelength shift $\Delta\lambda = \frac{h}{mc}(1 - \cos\theta)$ and relativistic Doppler/headlight angular distributions (Lecture 006, Slides 12–13), and simulate a Monte Carlo relativistic beam decay $M \to m_1 + m_2$ in C + `Matplotlib`.
+6. **Relativistic Kepler/Coulomb Problem — Perihelion Precession from Special Relativity (Lecture 002 Slide 10 & Lecture 006 Slide 14):**
+   * For a relativistic particle in an attractive potential $V(r) = -\kappa / r$, write $L = -mc^2\sqrt{1 - (\dot{r}^2 + r^2\dot{\varphi}^2)/c^2} + \kappa/r$ in polar coordinates. Derive the EOMs in `SymPy`, prove conservation of $p_\varphi = \gamma mr^2\dot{\varphi}$, and integrate rosette orbits in C to verify the precession angle $\Delta\varphi = 2\pi\left(\frac{1}{\sqrt{1 - \kappa^2/(p_\varphi c)^2}} - 1\right)$ (**Industrial link:** relativistic heavy-element battery/catalyst chemistry & GNSS orbital corrections).
+7. **Relativistic Harmonic Oscillator & Longitudinal vs. Transverse Inertia (Lecture 006, Slides 14–18):**
+   * Formulate $L = -mc^2\sqrt{1 - \dot{x}^2/c^2} - \frac{1}{2}kx^2$, derive $H = \sqrt{m^2c^4 + p^2c^2} + \frac{1}{2}kx^2 = E$, compare relativistic vs. Newtonian phase portraits, and benchmark the amplitude-dependent period $T(E)$ in C as $v_{\max} \to c$ (**Industrial link:** compact hospital radiotherapy electron linacs).
+8. **Relativistic Compton Scattering & Two-Body Decay Kinematics in Flight (Lecture 006, Slides 12–13, 19–22):**
+   * Use `SymPy` four-vector algebra ($p^\mu p_\mu = m^2c^2$) to derive two-body decay energies ($\pi^+ \to \mu^+\nu_\mu$) and the Compton shift $\Delta\lambda = \frac{h}{mc}(1 - \cos\theta)$, then compile a C four-vector Lorentz-boost kernel to map lab-frame angular cones and energy spectra (**Industrial link:** PET medical scanners, Compton gamma cameras & industrial muon tomography of blast furnaces).
 9. **Relativistic Charged Particle in an Electromagnetic Standing Wave (Ponderomotive Trap):**
-   * Integrate the 3D relativistic Lorentz equations for a particle in $\mathbf{E} = E_0\cos(kz)\cos(\omega t)\hat{\mathbf{x}}$, $\mathbf{B} = (E_0/c)\sin(kz)\sin(\omega t)\hat{\mathbf{y}}$ in C, demonstrating figure-eight relativistic quiver motion and ponderomotive trapping at field nodes.
-10. **Thomas Precession & Relativistic Boost Composition (Lectures 005–006):**
-    * Symbolically verify in `SymPy` that the product of two non-collinear Lorentz boosts $\Lambda(\mathbf{v}_2)\Lambda(\mathbf{v}_1)$ is not a pure boost but includes a spatial Wigner rotation, and numerically integrate the spin/velocity precession along a relativistic circular orbit in C.
+   * Integrate the 3D relativistic Lorentz/Boris equations in C for $\mathbf{E} = E_0\cos(kz)\cos(\omega t)\hat{\mathbf{x}}$, $\mathbf{B} = (E_0/c)\sin(kz)\sin(\omega t)\hat{\mathbf{y}}$, demonstrating figure-eight quiver motion and ponderomotive trapping at field nodes (**Industrial link:** high-intensity laser wakefield accelerators & optical dipole traps).
+10. **Hamiltonian Phase-Space Flow & Direct Numerical Test of Liouville's Theorem (Lecture 003 Slide 15 & Lecture 004 Slide 6):**
+    * Prove symbolically in `SymPy` that $\partial_q \dot{q} + \partial_p \dot{p} = 0$ holds even for explicitly time-dependent Hamiltonians $H(q, p, t)$, and compile a C ensemble integrator evolving a 2000-vertex phase-space polygon to verify exact area conservation via the shoelace formula (**Industrial link:** symplectic robotics simulators & particle-beam emittance optics).
 
-### Branch III: Classical Electrodynamics, Lattice Spin Systems & The Ising Model (Lecture 009 & Meetings 004–005)
+### Branch III: Classical Electrodynamics, Static Fields, Waves & Radiation (Lectures 009–010)
 
-11. **Geometric Frustration in the 2D Antiferromagnetic Ising Model on a Triangular Lattice:**
-    * On a triangular lattice (coordination number $z = 6$), antiferromagnetic interactions ($J < 0$) cannot be simultaneously satisfied on every elementary triangle (**geometric frustration**). Derive the mean-field equations and ground-state degeneracy in `SymPy`, implement a triangular-lattice C Monte Carlo library (`ising_c.c` extension), and map the magnetization plateaus ($m = 1/3$ ferrimagnetic state!) in an external magnetic field $h$.
-12. **3D Simple-Cubic Ising Model — Critical Temperature & Universality Class in Compiled C:**
-    * Extend the 2D compiled C Metropolis & Wolff cluster library ([`../005/solver/ising_c.c`](../005/solver/ising_c.c)) to a 3D simple cubic lattice $L \times L \times L$ ($z = 6$). Compare your 3D Monte Carlo critical temperature ($k_B T_c^{3\text{D}}/J \approx 4.5115$) and critical exponents ($\beta \approx 0.326, \gamma \approx 1.237$) against the 3D variational Mean-Field prediction ($k_B T_c^{\text{MF}}/J = 6, \beta_{\text{MF}} = 1/2$) derived in `SymPy`.
-13. **The Spin-1 Blume–Capel Model ($s_i \in \{-1, 0, +1\}$) & Tricritical Phase Diagram:**
-    * Generalize the Ising model to spin-1 variables with crystal-field splitting $\Delta$: $\mathcal{H} = -J\sum_{\langle i,j \rangle} s_i s_j + \Delta\sum_i s_i^2 - h\sum_i s_i$. Derive the variational Bragg–Williams Landau expansion in `SymPy` to locate the **tricritical point** $(\Delta_t, T_t)$ separating second-order and first-order phase transitions, and verify the phase diagram via a compiled C Monte Carlo solver.
+11. **Biot–Savart Law & Helmholtz Coils — Uniform Magnetic Field Cage Design (Lecture 010, Slide 7):**
+    * Derive the on-axis field $B_z(z) = \frac{\mu_0 I R^2}{2(R^2 + z^2)^{3/2}}$ of a circular loop in `SymPy`, prove that $B_z'(0) = B_z''(0) = 0$ fixes the Helmholtz spacing $d = R$, and compile a C 3D Biot–Savart wire-superposition library to map $\mathbf{B}(x, y, z)$ streamlines and the `1%` uniform-field volume for Helmholtz vs. anti-Helmholtz coils (**Industrial link:** 3-axis magnetic shielding cages for trapped-ion/neutral-atom quantum computers, CubeSat ADCS magnetorquer testbeds & MRI shimming).
+12. **2D Poisson Equation ($\nabla^2\phi = -\rho/\epsilon_0$) for Capacitor & Ion-Trap Electrodes (Lecture 009 Slide 14 & Lecture 010 Slides 5–6):**
+    * Derive multipole far-field expansions in `SymPy`, prototype a coarse 2D Dirichlet/Neumann boundary-value solver in `SciPy`, and compile a fast C Gauss–Seidel / SOR relaxation solver for finite parallel-plate capacitor or quadrupole trap electrodes inside a grounded shield, plotting equipotentials and $\mathbf{E} = -\nabla\phi$ (**Industrial link:** surface-electrode quantum-computing chips, semiconductor TCAD & robotic capacitive proximity skins).
+13. **Charged Particle in Cylindrical Coordinates — Axisymmetric Magnetic Mirror (Lecture 002 Slide 8 & Lecture 009 Slides 3, 12):**
+    * Formulate $L(\rho, \varphi, z, \dot{\rho}, \dot{\varphi}, \dot{z})$ for an axisymmetric vector potential $A_\varphi(\rho, z)$ in `SymPy`, prove Noether conservation of $p_\varphi = m\rho^2\dot{\varphi} + q\rho A_\varphi$, and compile a C solver to map adiabatic reflection vs. loss-cone escape in a converging magnetic bottle (**Industrial link:** SpaceX/ESA Hall-effect & ion thrusters, Van Allen satellite radiation shielding & HTS magnetic-mirror fusion).
 14. **Penning Trap — 3D Quadrupole Electrostatic + Uniform Magnetic Confinement (Lecture 009):**
-    * Combine the quadrupole electrostatic potential $\Phi(\rho, z) = \frac{V_0}{2d^2}\left(z^2 - \frac{1}{2}\rho^2\right)$ (satisfying Laplace's equation $\nabla^2\Phi = 0$) with a uniform axial magnetic field $\mathbf{B} = B_0\hat{\mathbf{z}}$ ($A_\varphi = \frac{1}{2}\rho B_0$). Derive the cylindrical EOMs in `SymPy`, integrate in C, and decompose the 3D trajectory into the three characteristic eigenmotions: **cyclotron**, **axial**, and **magnetron** oscillations!
-15. **Kawasaki Spin-Exchange Dynamics & Phase Separation in a Binary Alloy (Conserved Order Parameter Ising Model):**
-    * Using the Lattice Gas / Binary Alloy isomorphism derived in Meeting 004 ($n_i = (1 + s_i)/2$), implement **Kawasaki two-spin exchange dynamics** in C (which conserves total magnetization $\sum_i s_i = \text{const.}$), quench the system from $T > T_c$ to $T < T_c$, and measure the domain coarsening power law $R(t) \propto t^{1/3}$ (Lifshitz–Slyozov law)!
+    * Combine the quadrupole potential $\phi(\rho, z) = \frac{V_0}{2d^2}\left(z^2 - \frac{1}{2}\rho^2\right)$ ($\nabla^2\phi = 0$) with uniform $\mathbf{B} = B_0\hat{\mathbf{z}}$ ($A_\varphi = \frac{1}{2}\rho B_0$). Derive the cylindrical EOMs in `SymPy`, integrate in C, and decompose the 3D trajectory into **cyclotron**, **axial**, and **magnetron** eigenmodes (**Industrial link:** trapped-ion quantum processors & ultra-high-resolution FT-ICR pharmaceutical mass spectrometry).
+15. **Liénard–Wiechert Retarded Fields, Synchrotron Headlight Cone & Relativistic Light Sail (Lecture 010, Slides 10–16):**
+    * Choose either: *(a)* compiling a C 2D retarded-time & Liénard–Wiechert field solver ($c(t - t_r) = |\mathbf{r} - \mathbf{r}_q(t_r)|$) to visualize the expanding causal radiation kink of a stopped relativistic charge and the $1/\gamma$ synchrotron headlight cone (**Industrial link:** industrial X-ray CT tubes & SOLARIS synchrotron beamlines); or *(b)* combining Poynting radiation pressure $2\langle S\rangle/c$ with relativistic Doppler shift in C to simulate a laser-pushed spacecraft light sail (**Industrial link:** solar-sail astrodynamics & GNSS solar-pressure orbit corrections).
