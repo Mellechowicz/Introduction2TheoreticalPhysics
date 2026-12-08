@@ -54,7 +54,8 @@ void integrate_euler_1d(
 
 /*
  * 2. Velocity Verlet Method (2nd-order, symplectic: preserves phase-space area
- *    and keeps energy error bounded over arbitrarily long times).
+ *    and, for a fixed dt, keeps the energy error bounded over exponentially
+ *    long times, t ~ exp(c / dt)).
  */
 void integrate_verlet_1d(
     double x0,

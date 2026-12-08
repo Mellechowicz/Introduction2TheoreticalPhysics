@@ -93,7 +93,7 @@ Wyznacznik macierzy przejścia wynosi $1 + (\omega_0 \Delta t)^2 > 1$: pole powi
 
 Z kolei **algorytm Velocity Verlet**:
 $$x_{n+1} = x_n + v_n \Delta t + \frac{1}{2}a(x_n)\Delta t^2, \qquad v_{n+1} = v_n + \frac{1}{2}\big[a(x_n) + a(x_{n+1})\big]\Delta t,$$
-jest **symplektyczny** (jakobian odwzorowania $= 1$): energia oscyluje wokół $E_0$ z ograniczonym błędem $\mathcal{O}(\Delta t^2)$ bez systematycznego dryfu. Z kolei **metoda Rungego–Kutty 4. rzędu (RK4)** zapewnia znacznie wyższą dokładność krokową $\mathcal{O}(\Delta t^4)$.
+jest **symplektyczny**: każdy krok jest przekształceniem kanonicznym, więc jego macierz Jacobiego $M$ spełnia $M^{T} J M = J$ ($J$: standardowa macierz symplektyczna). Przy jednym stopniu swobody, jak tutaj, jest to równoważne $\det M = 1$; przy większej liczbie stopni swobody warunek ten jest silniejszy niż zachowanie objętości. Energia oscyluje wokół $E_0$ z ograniczonym błędem $\mathcal{O}(\Delta t^2)$ bez systematycznego dryfu, o ile krok $\Delta t$ jest stały. Z kolei **metoda Rungego–Kutty 4. rzędu (RK4)** zapewnia znacznie wyższą dokładność krokową $\mathcal{O}(\Delta t^4)$.
 
 ### B. Płaskie wahadło podwójne i przekroje Poincarégo (Wykład 001 Przykład 3 i Wykład 003 Slajd 16)
 Dla dwóch mas $m_1, m_2$ na nieważkich prętach $\ell_1, \ell_2$ o kątach wychylenia $q_1, q_2$ od pionu:

@@ -93,7 +93,7 @@ The determinant of the transition matrix is $1 + (\omega_0 \Delta t)^2 > 1$: pha
 
 By contrast, **Velocity Verlet**:
 $$x_{n+1} = x_n + v_n \Delta t + \frac{1}{2}a(x_n)\Delta t^2, \qquad v_{n+1} = v_n + \frac{1}{2}\big[a(x_n) + a(x_{n+1})\big]\Delta t,$$
-is **symplectic** (phase-space Jacobian $= 1$): energy oscillates boundedly around $E_0$ with global error $\mathcal{O}(\Delta t^2)$ and zero secular drift. Meanwhile, **4th-order Runge–Kutta (RK4)** has much higher single-step accuracy $\mathcal{O}(\Delta t^4)$, making it ideal for smooth trajectories over moderate times.
+is **symplectic**: each step is a canonical transformation, so its Jacobian $M$ satisfies $M^{T} J M = J$ ($J$: the standard symplectic matrix). With one degree of freedom, as here, this is the same as $\det M = 1$; with more degrees of freedom it is stronger than volume preservation. Energy oscillates boundedly around $E_0$ with global error $\mathcal{O}(\Delta t^2)$ and no secular drift, as long as $\Delta t$ is fixed. Meanwhile, **4th-order Runge–Kutta (RK4)** has much higher single-step accuracy $\mathcal{O}(\Delta t^4)$, making it ideal for smooth trajectories over moderate times.
 
 ### B. Plane Double Pendulum & Poincaré Sections (Lecture 001 Ex. 3 & Lecture 003 Slide 16)
 For two bobs $m_1, m_2$ on rods $\ell_1, \ell_2$ with angles $q_1, q_2$ measured from the downward vertical:
