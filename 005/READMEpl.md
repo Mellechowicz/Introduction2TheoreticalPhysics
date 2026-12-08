@@ -9,7 +9,7 @@ English version available in [`README.md`](./README.md).
 Na Spotkaniu 004 wykazaliśmy symbolicznie (`SymPy`) i numerycznie (`SciPy`), jak skrzyżowane pola elektromagnetyczne ($\mathbf{E} \perp \mathbf{B}$) dzielą dynamikę na uwięziony magnetycznie dryf $\mathbf{E}\times\mathbf{B}$ ($E < cB$) oraz nieograniczone przyspieszanie elektryczne ($E > cB$, **Wykład 009, Slajd 10**).
 
 W rzeczywistych zastosowaniach przemysłowych trzeba całkować miliony kroków czasowych dla całych wiązek cząstek oraz niejednorodnych przestrzennie pól magnetycznych:
-* **Napędy kosmiczne i fuzja termojądrowa (kody Particle-in-Cell):** Przemysłowe symulatory plazmy (`WarpX`, `OSIRIS`, cyfrowe bliźniaki silników Halla) nie używają zwykłej metody RK4 do długoczasowego ruchu w polu magnetycznym, ponieważ niesymplektyczne RK4 sztucznie tłumi promień cyklotronowy. Zamiast tego standardem przemysłowym jest skompilowany w C/C++ **relatywistyczny algorytm Borisa** (1970), który zachowuje objętość fazową (twierdzenie Liouville'a, **Wykład 003 Slajd 15**) i utrzymuje ograniczony błąd energii przez dowolnie długi czas!
+* **Napędy kosmiczne i fuzja termojądrowa (kody Particle-in-Cell):** Przemysłowe symulatory plazmy (`WarpX`, `OSIRIS`, cyfrowe bliźniaki silników Halla) nie używają zwykłej metody RK4 do długoczasowego ruchu w polu magnetycznym, ponieważ niesymplektyczne RK4 sztucznie tłumi promień cyklotronowy. Zamiast tego standardem przemysłowym jest skompilowany w C/C++ **relatywistyczny algorytm Borisa** (1970), który zachowuje objętość fazową (twierdzenie Liouville'a, **Wykład 003 Slajd 15**). Algorytm Borisa *nie* jest symplektyczny, więc ograniczony błąd energii nie jest gwarantowany w dowolnych polach; w polach z tych zajęć (jednorodne $\mathbf{E}$, $B_z(y)$) błąd energii nie dryfuje, a dla $\mathbf{E} = 0$ znika z dokładnością do błędów zaokrągleń.
 * **Izolacja magnetyczna wysokich napięć i magnetrony:** Projektowanie odległości anoda–katoda w magnetronach wymaga dokładnego wyznaczenia maksymalnego zasięgu cykloidy $y_{\max}(E/cB)$ przed zwarciem komory wyładowczej.
 * **Rozdzielanie ładunków ($\mathbf{E}\times\mathbf{B}$ kontra dryf gradientowy $\nabla B$):** Wyjaśnienie, dlaczego jednorodny dryf $\mathbf{E}\times\mathbf{B}$ przesuwa elektrony i jony dodatnie w tę samą stronę, podczas gdy gradient pola magnetycznego $\nabla B$ rozdziela ładunki $+q$ i $-q$ w przeciwnych kierunkach, stanowi podstawę fizyki pasów radiacyjnych Van Allena (ochrona elektroniki satelitarnej) oraz zakrzywionych torów magnetronowych.
 
@@ -54,21 +54,21 @@ res = simulate_lorentz_c(
     n_steps=20000,
     q=1.0, m=1.0, c=1.0,
     grad_B=0.0,                  # B_z(y) = B0 * (1 + grad_B * y)
-    method="boris",              # "boris" (symplektyczny/objętościowy) lub "rk4"
+    method="boris",              # "boris" (zachowuje objętość fazową) lub "rk4"
 )
 # Zwracany słownik zawiera: res["t"], res["r"] (kształt N+1 x 3), res["v"], res["p"], res["gamma"]
 ```
 
 ---
 
-## 4. Dlaczego relatywistyczny algorytm Borisa nie traci energii?
+## 4. Jak relatywistyczny algorytm Borisa zachowuje objętość fazową
 
 W pliku [`solver/lorentz_pusher.c`](./solver/lorentz_pusher.c) funkcja `integrate_lorentz_boris` wykonuje symetryczny w czasie rozkład Stranga $(\mathbf{r}^n, \mathbf{p}^n) \to (\mathbf{r}^{n+1}, \mathbf{p}^{n+1})$:
 1. **Półkrok położenia:** $\mathbf{r}^{n+1/2} = \mathbf{r}^n + \frac{\Delta t}{2}\frac{\mathbf{p}^n}{m\gamma(\mathbf{p}^n)}$.
 2. **Półkrok impulsu elektrycznego:** $\mathbf{p}^- = \mathbf{p}^n + \frac{q\Delta t}{2}\mathbf{E}$.
-3. **Dokładny obrót magnetyczny w polu $\mathbf{B}(\mathbf{r}^{n+1/2})$:** Dla $\gamma^- = \sqrt{1 + |\mathbf{p}^-|^2/(mc)^2}$ oraz $\mathbf{t} = \frac{q\Delta t}{2m\gamma^-}\mathbf{B}$, $\mathbf{s} = \frac{2\mathbf{t}}{1 + |\mathbf{t}|^2}$:
+3. **Obrót magnetyczny zachowujący $|\mathbf{p}|$ w polu $\mathbf{B}(\mathbf{r}^{n+1/2})$:** Dla $\gamma^- = \sqrt{1 + |\mathbf{p}^-|^2/(mc)^2}$ oraz $\mathbf{t} = \frac{q\Delta t}{2m\gamma^-}\mathbf{B}$, $\mathbf{s} = \frac{2\mathbf{t}}{1 + |\mathbf{t}|^2}$:
    $$\mathbf{p}' = \mathbf{p}^- + \mathbf{p}^- \times \mathbf{t}, \qquad \mathbf{p}^+ = \mathbf{p}^- + \mathbf{p}' \times \mathbf{s}.$$
-   Transformacja Cayleya jest **ścisłym obrotem ortogonalnym w 3D**, więc $|\mathbf{p}^+| = |\mathbf{p}^-|$ zachodzi z dokładnością maszynową dla dowolnego $\Delta t$, eliminując numeryczne tłumienie promienia Larmora!
+   Transformacja Cayleya jest **ścisłym obrotem ortogonalnym w 3D**, więc $|\mathbf{p}^+| = |\mathbf{p}^-|$ zachodzi z dokładnością maszynową dla dowolnego $\Delta t$, eliminując numeryczne tłumienie promienia Larmora! Kąt obrotu wynosi jednak $2\arctan|\mathbf{t}|$ zamiast dokładnego kąta obrotu cyklotronowego $\Omega\Delta t = 2|\mathbf{t}|$, więc faza ruchu cyklotronowego nieznacznie się opóźnia (błąd $\propto \Delta t^3$ na krok).
 4. **Drugi półkrok elektryczny i półkrok położenia:** $\mathbf{p}^{n+1} = \mathbf{p}^+ + \frac{q\Delta t}{2}\mathbf{E}$ oraz $\mathbf{r}^{n+1} = \mathbf{r}^{n+1/2} + \frac{\Delta t}{2}\frac{\mathbf{p}^{n+1}}{m\gamma(\mathbf{p}^{n+1})}$.
 
 ---
