@@ -37,11 +37,11 @@ Zamiast rozpoczynać zajęcia od niskopoziomowego zarządzania pamięcią w jęz
          ┌───────┴───────┐
          ▼               ▼
 [3a. Prototyp w SciPy]   [3b. Skompilowana biblioteka C (gcc -O3 -shared -fPIC + ctypes)]
-  solve_ivp / sparse       50x–150x przyspieszenie dla długich trajektorii, układów N ciał i PDE
+  solve_ivp / eigh         50x–150x przyspieszenie dla długich trajektorii, wiązek i N ciał
          └───────┬───────┘
                  ▼
 [4. Analiza fizyczna i wizualizacja w Matplotlib]
-  Portrety fazowe, przekroje Poincarégo, trajektorie 3D, pola wektorowe i animacje
+  Portrety fazowe, przekroje Poincarégo, trajektorie 3D, transformacje Lorentza i animacje
 ```
 
 ---
@@ -51,17 +51,24 @@ Zamiast rozpoczynać zajęcia od niskopoziomowego zarządzania pamięcią w jęz
 | Spotkanie | Katalog | Tytuł i główny temat | Powiązanie z wykładami | Zagadnienie z sylabusa realizowane na zajęciach |
 | :---: | :--- | :--- | :--- | :--- |
 | **001** | [`001/`](./001/READMEpl.md) | **Obliczenia symboliczne i wizualizacja przestrzeni fazowej (`SymPy` + `Matplotlib`)** | Wykłady 001–003 (Równania Eulera–Lagrange'a, wahadło matematyczne, koralik na obracającej się obręczy, transformacja Legendre'a, portrety fazowe) | Analityczne/symboliczne wyprowadzanie równań ruchu, potencjały efektywne, analiza bifurkacji i portrety fazowe |
+| **002** | [`002/`](./002/READMEpl.md) | **Całkowanie numeryczne (`SciPy`) oraz kompilacja i użycie bibliotek C w Pythonie (`gcc` + `ctypes`)** | Wykłady 001, 003, 004 (Wahadło podwójne, równania Hamiltona, twierdzenie Liouville'a, chaos i przekroje Poincarégo) | Łączenie `SymPy` (`ccode` / `LagrangesMethod`) z `scipy.integrate.solve_ivp` oraz kompilacją bibliotek współdzielonych C (`libsolver.so`); 2 zadania studenckie |
 
 ---
 
 ## 4. Szczegółowy opis poszczególnych spotkań
 
 ### Spotkanie 1: [`001/READMEpl.md`](./001/READMEpl.md) — `SymPy` oraz `Matplotlib`
-* **Cele:** Opanowanie symbolicznego wyprowadzania równań Eulera–Lagrange'a z lagranżjanu $L(q, \dot{q}, t) = T - V$ oraz hamiltonianu $H(q, p, t) = \sum_i p_i \dot{q}_i - L$ w bibliotece `SymPy`, wyznaczania punktów równowagi i analitycznych rozwiązań dla małych drgań (`dsolve`), przekształcania wyrażeń symbolicznych do szybkich funkcji NumPy za pomocą `sympy.lambdify` oraz rysowania portretów fazowych i potencjałów efektywnych w `Matplotlib`.
+* **Cele:** Przekształcanie lagranżjanu $L(q, \dot{q}, t) = T - V$ bezpośrednio w symboliczne równania Eulera–Lagrange'a oraz hamiltonian $H(q, p, t) = \sum_i p_i \dot{q}_i - L$ w bibliotece `SymPy`, wyznaczanie punktów równowagi i rozwiązań małych drgań (`dsolve`), generowanie szybkich funkcji numerycznych przez `sympy.lambdify` oraz rysowanie portretów fazowych i potencjałów efektywnych w `Matplotlib`.
 * **Przykłady fizyczne z wykładów:**
-  1. *Wahadło matematyczne* (Wykład 001 Przykład 1 i Wykład 003 Slajd 11): Portret fazowy ukazujący zamknięte orbity oscylacyjne ($E < mg\ell$), separatrysę ($E = mg\ell$) oraz otwarte trajektorie rotacyjne ($E > mg\ell$).
-  2. *Koralik na obracającej się obręczy* (Wykład 001 Przykład 2): Symboliczne wyznaczenie potencjału efektywnego $V_{\text{eff}}(\theta)$, krytycznej prędkości kątowej $\omega_c = \sqrt{g/R}$ oraz bifurkacji widełkowej położeń równowagi.
-  3. *Cząstka na sferze i maszyna Atwooda* (Wykłady 002–004): Symboliczna obsługa więzów holonomicznych metodą mnożników Lagrange'a $\lambda$ oraz kanonicznych nawiasów Poissona $\{q_i, p_j\} = \delta_{ij}$.
+  1. *Wahadło matematyczne* (Wykład 001 Przykład 1 i Wykład 003 Slajd 11): Portret fazowy z orbitami zamkniętymi ($E < mg\ell$), separatrysą ($E = mg\ell$) i ruchem obrotowym ($E > mg\ell$).
+  2. *Koralik na obracającej się obręczy* (Wykład 001 Przykład 2): Potencjał efektywny $V_{\text{eff}}(\theta)$, częstość krytyczna $\omega_c = \sqrt{g/R}$ i bifurkacja widełkowa.
+  3. *Cząstka na sferze i maszyna Atwooda* (Wykłady 002–004): Więzy holonomiczne z mnożnikami Lagrange'a $\lambda$ oraz nawiasy Poissona $\{q_i, p_j\} = \delta_{ij}$.
+
+### Spotkanie 2: [`002/READMEpl.md`](./002/READMEpl.md) — `SciPy` oraz kompilacja bibliotek C w Pythonie (2 szczegółowo opisane zadania)
+* **Cele:** Opanowanie całkowania numerycznego `scipy.integrate.solve_ivp` (`RK45`, `DOP853`), automatycznej kompilacji bibliotek współdzielonych (`.so`) flagami `gcc -O3 -shared -fPIC`, bezpośredniego przekazywania ciągłych tablic `NumPy` (`float64`) do języka C przez `ctypes` (**50x–150x przyspieszenie**) oraz diagnostyki typowych błędów `ctypes`.
+* **Przykłady fizyczne i 2 zadania studenckie:**
+  1. *Oscylator harmoniczny i anharmoniczny Duffinga*: Porównanie stabilności jawnego Eulera, symplektycznego Velocity Verlet oraz RK4 w C (`simulate_1d_oscillator_c`), wraz z **Zadaniem 1** weryfikującym skalowanie błędu energii $\mathcal{O}(\Delta t^2)$ kontra $\mathcal{O}(\Delta t^4)$.
+  2. *Płaskie wahadło podwójne i przekroje Poincarégo* (Wykład 001 Przykład 3 i Wykład 003 Slajd 16): Automatyczny generator `SymPy`-do-C, benchmark `SciPy` vs C, regularne i chaotyczne przekroje Poincarégo oraz **Zadanie 2** badające wykładniczą rozbieżność trajektorii („efekt motyla”) i wykładnik Lapunowa.
 
 ---
 
@@ -84,9 +91,9 @@ Nie zainstalowano tam jednak systemowych pakietów `python3-venv` (modułu `ensu
 Na serwerze `taurus` należy skorzystać z jednego z **trzech przetestowanych rozwiązań**:
 
 #### Rozwiązanie 1: Bezpośrednie użycie systemowego `python3` (bez środowiska wirtualnego)
-Ponieważ wszystkie cztery wymagane biblioteki (`numpy`, `scipy`, `sympy`, `matplotlib`) są już zainstalowane w systemie, wszystkie skrypty z katalogów `001/`–`005/` oraz `project/` można uruchamiać bezpośrednio:
+Ponieważ wszystkie cztery wymagane biblioteki (`numpy`, `scipy`, `sympy`, `matplotlib`) są już zainstalowane w systemie, wszystkie skrypty można uruchamiać bezpośrednio:
 ```bash
-python3 001/phase_portraits.py
+python3 001/phase_portraits.py --no-show
 ```
 
 #### Rozwiązanie 2 (Zalecane dla środowisk wirtualnych): Lokalna instalacja `uv` w katalogu użytkownika (`~/.local/bin`)
