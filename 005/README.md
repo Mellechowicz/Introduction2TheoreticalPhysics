@@ -9,7 +9,7 @@ Wersja po polsku dostępna w pliku [`READMEpl.md`](./READMEpl.md).
 In Meeting 004 we proved symbolically (`SymPy`) and verified in `SciPy` how crossed fields ($\mathbf{E} \perp \mathbf{B}$) split into bounded magnetic $\mathbf{E}\times\mathbf{B}$ drift ($E < cB$) and unbounded electric runaway ($E > cB$, **Lecture 009, Slide 10**).
 
 In real industrial R&D, engineers simulate millions of relativistic steps across wide field scans and spatially non-uniform magnetic channels:
-* **Space Propulsion & Fusion (Particle-in-Cell Codes):** Industrial simulators (`WarpX`, `OSIRIS`, Hall-thruster digital twins) never use standard RK4 for long magnetic confinement because non-symplectic RK4 artificially damps cyclotron orbits. Instead, they use a compiled C/C++ **Relativistic Boris Pusher** (1970), which preserves phase-space volume (Liouville's theorem, **Lecture 003 Slide 15**) and keeps energy error bounded indefinitely!
+* **Space Propulsion & Fusion (Particle-in-Cell Codes):** Industrial simulators (`WarpX`, `OSIRIS`, Hall-thruster digital twins) never use standard RK4 for long magnetic confinement because non-symplectic RK4 artificially damps cyclotron orbits. Instead, they use a compiled C/C++ **Relativistic Boris Pusher** (1970), which preserves phase-space volume (Liouville's theorem, **Lecture 003 Slide 15**). Boris is *not* symplectic, so a bounded energy error is not guaranteed in arbitrary fields; in the fields of this class (uniform $\mathbf{E}$, $B_z(y)$) its energy error does not drift, and for $\mathbf{E} = 0$ it vanishes up to round-off.
 * **High-Voltage Magnetic Insulation & Magnetrons:** Designing magnetron anodes and pulsed-power vacuum transmission lines requires mapping the exact magnetic-insulation breakdown threshold $y_{\max}(E/cB)$ where electrons bridge the electrode gap.
 * **Plasma Current Generation ($\mathbf{E}\times\mathbf{B}$ vs. $\nabla B$ Drift):** Understanding why uniform $\mathbf{E}\times\mathbf{B}$ moves ions and electrons together, whereas a magnetic gradient $\nabla B$ separates $+q$ and $-q$ into opposite directions, explains ring currents in Earth's Van Allen radiation belts (satellite electronics shielding) and curved magnetron racetracks.
 
@@ -66,9 +66,9 @@ res = simulate_lorentz_c(
 Inside [`solver/lorentz_pusher.c`](./solver/lorentz_pusher.c), `integrate_lorentz_boris` advances $(\mathbf{r}^n, \mathbf{p}^n) \to (\mathbf{r}^{n+1}, \mathbf{p}^{n+1})$ via a time-symmetric Strang splitting:
 1. **Half position drift:** $\mathbf{r}^{n+1/2} = \mathbf{r}^n + \frac{\Delta t}{2}\frac{\mathbf{p}^n}{m\gamma(\mathbf{p}^n)}$.
 2. **Half electric kick:** $\mathbf{p}^- = \mathbf{p}^n + \frac{q\Delta t}{2}\mathbf{E}$.
-3. **Exact magnetic rotation at $\mathbf{B}(\mathbf{r}^{n+1/2})$:** With $\gamma^- = \sqrt{1 + |\mathbf{p}^-|^2/(mc)^2}$ and $\mathbf{t} = \frac{q\Delta t}{2m\gamma^-}\mathbf{B}$, $\mathbf{s} = \frac{2\mathbf{t}}{1 + |\mathbf{t}|^2}$:
+3. **Norm-preserving magnetic rotation at $\mathbf{B}(\mathbf{r}^{n+1/2})$:** With $\gamma^- = \sqrt{1 + |\mathbf{p}^-|^2/(mc)^2}$ and $\mathbf{t} = \frac{q\Delta t}{2m\gamma^-}\mathbf{B}$, $\mathbf{s} = \frac{2\mathbf{t}}{1 + |\mathbf{t}|^2}$:
    $$\mathbf{p}' = \mathbf{p}^- + \mathbf{p}^- \times \mathbf{t}, \qquad \mathbf{p}^+ = \mathbf{p}^- + \mathbf{p}' \times \mathbf{s}.$$
-   Because this Cayley transform is an **exact orthogonal 3D rotation**, $|\mathbf{p}^+| = |\mathbf{p}^-|$ holds to machine precision for *any* $\Delta t$, preventing artificial magnetic heating or damping!
+   Because this Cayley transform is an **exact orthogonal 3D rotation**, $|\mathbf{p}^+| = |\mathbf{p}^-|$ holds to machine precision for *any* $\Delta t$, preventing artificial magnetic heating or damping! The rotation angle is $2\arctan|\mathbf{t}|$ instead of the exact gyration angle $\Omega\Delta t = 2|\mathbf{t}|$, so the gyration phase lags slightly (error $\propto \Delta t^3$ per step).
 4. **Second half electric kick & half position drift:** $\mathbf{p}^{n+1} = \mathbf{p}^+ + \frac{q\Delta t}{2}\mathbf{E}$, followed by $\mathbf{r}^{n+1} = \mathbf{r}^{n+1/2} + \frac{\Delta t}{2}\frac{\mathbf{p}^{n+1}}{m\gamma(\mathbf{p}^{n+1})}$.
 
 ---

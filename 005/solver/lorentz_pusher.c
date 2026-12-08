@@ -109,11 +109,13 @@ void integrate_lorentz_rk4(
  * Time-symmetric Strang-split Relativistic Boris Pusher (Boris 1970):
  *   1. Half position drift: r^{n+1/2} = r^n + (dt/2) * p^n / (m * gamma^n)
  *   2. Half electric kick : p^- = p^n + (q * dt / 2) * E
- *   3. Exact magnetic rotation by B(r^{n+1/2}) preserving |p^+|^2 == |p^-|^2
+ *   3. Norm-preserving magnetic rotation by B(r^{n+1/2}): |p^+|^2 == |p^-|^2,
+ *      by the angle 2*atan(|t|) instead of the exact Omega*dt = 2*|t|
  *   4. Half electric kick : p^{n+1} = p^+ + (q * dt / 2) * E
  *   5. Half position drift: r^{n+1} = r^{n+1/2} + (dt/2) * p^{n+1} / (m * gamma^{n+1})
  *
- * Volume-preserving in phase space: eliminates RK4's artificial gyroradius damping!
+ * Volume-preserving in phase space (but not symplectic): eliminates RK4's
+ * artificial gyroradius damping!
  */
 static void step_boris_single(
     double r[3],
