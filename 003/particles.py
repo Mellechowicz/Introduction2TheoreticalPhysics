@@ -273,7 +273,7 @@ def main() -> None:
     fig.savefig(save_path, dpi=160)
     print(f"[Coupled Ring] Saved summary plot to {save_path}")
 
-    if "--no-show" not in sys.argv:
+    if "--animate" in sys.argv:
         anim_obj = Animation2D(
             c_pos_arr=pos0,
             c_vel_arr=vel0,
