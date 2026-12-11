@@ -81,12 +81,14 @@ Suppose the particle at the top of the sphere ($\theta(0) = 0$) is given an init
 2. **Numerical trajectories (`SciPy` `solve_ivp` from Class `002`):**
    * Import `simulate_particle_on_sphere` from `constrained_particle.py`.
    * Run `res = simulate_particle_on_sphere(v0=eta * np.sqrt(g_val * R_val), verbose=False)` for four dimensionless initial speeds $\eta = v_0 / \sqrt{gR} \in \{0.0, 0.4, 0.7, 0.9\}$.
+   * Recover the angular velocity along the constrained slide directly from $N = mg\cos\theta - mR\dot{\theta}^2$:
+     `dth_c = np.sqrt(np.maximum(0.0, (g_val * np.cos(res["th_c"]) - res["N_c"] / m_val) / R_val))`
    * Compare each numerical detachment angle `np.degrees(res["th_detach"])` against the analytical formula $\arccos\!\big((2 + \eta^2)/3\big)$, and print `res["x_hit"] / R_val`.
 3. **Visualization (`Matplotlib`):**
    * Build a 2-panel figure (`problem1_sphere_phase_space.png`):
-     * **Left panel (Phase portrait $(\theta, \dot{\theta})$):** Evaluate `H_fn` and `N_fn` on a 2D `np.meshgrid` covering $\theta \in [0^\circ, 90^\circ]$ and $\dot{\theta} \in [0, 4.0]\text{ rad/s}$. Plot dashed constant-energy contours $H(\theta, \dot{\theta}) = E(v_0)$ for the four $\eta$ values, draw the red detachment boundary $N(\theta, \dot{\theta}) = 0$ (shading the forbidden region $N < 0$), and overlay the four `solve_ivp` trajectories showing that each stops exactly on $N = 0$.
+     * **Left panel (Phase portrait $(\theta, \dot{\theta})$):** Evaluate `H_fn` and `N_fn` on a 2D `np.meshgrid` covering $\theta \in [0^\circ, 90^\circ]$ and $\dot{\theta} \in [0, 4.0]\text{ rad/s}$. Plot dashed constant-energy contours $H(\theta, \dot{\theta}) = E(v_0)$ for the four $\eta$ values, draw the red detachment boundary $N(\theta, \dot{\theta}) = 0$ (shading the forbidden region $N < 0$), and overlay `(np.degrees(res["th_c"]), dth_c)` showing that each `solve_ivp` trajectory stops exactly on $N = 0$.
      * **Right panel (Real space $(x/R, y/R)$):** Draw the sphere arc and overlay all four constrained slides (`res["x_c"], res["y_c"]`) transitioning smoothly into parabolic free flight (`res["x_free"], res["y_free"]`) down to the floor $y = -R$.
-4. **Sanity check:** For $\eta = 0.0$, $\theta^* \approx 48.19^\circ$ and $x_{\text{hit}}/R \approx 1.462$; increasing $\eta$ to $0.9$ lowers $\theta^*$ to $\approx 20.50^\circ$ (earlier liftoff) while increasing landing distance to $x_{\text{hit}}/R \approx 1.853$.
+4. **Sanity check:** Expected checkpoints $(\eta \to \theta^*,\; x_{\text{hit}}/R)$: `0.0` $\to$ `48.19 deg, 1.462`; `0.4` $\to$ `43.95 deg, 1.523`; `0.7` $\to$ `33.90 deg, 1.670`; `0.9` $\to$ `20.50 deg, 1.853` (faster initial push causes *earlier* detachment yet *longer* landing range).
 
 ---
 
@@ -104,7 +106,7 @@ Combine the full `001` $\to$ `002` numerical pipeline on a uniform 2D ring of $N
      ```
 2. **Tier 1 — `SymPy` `lambdify` + `SciPy` `solve_ivp` prototype (Classes `001` + `002`):**
    * Call `spring_force_fn = derive_2d_spring_force_sympy()` to get the `SymPy`-derived 2D spring pair force `(Fx_i, Fy_i)`.
-   * Write a concise vectorized RHS for `state = [x_0..x_{N-1}, y_0..y_{N-1}, vx_0..vx_{N-1}, vy_0..vy_{N-1}]` using `np.roll`:
+   * Write a concise vectorized RHS for `state = [x_0..x_{N-1}, y_0..y_{N-1}, vx_0..vx_{N-1}, vy_0..vy_{N-1}]` using `np.roll` (note that anchoring the second endpoint at `(0.0, 0.0)` with rest length `R0` reuses `spring_force_fn` directly for the radial tether $-\partial V_{\text{rad}}/\partial\mathbf{r}_i$):
      ```python
      def ring_rhs(t, state):
          x, y, vx, vy = state.reshape(4, N)
@@ -114,7 +116,7 @@ Combine the full `001` $\to$ `002` numerical pipeline on a uniform 2D ring of $N
          ay = (fy_b - np.roll(fy_b, 1) + fy_r) / masses
          return np.concatenate([vx, vy, ax, ay])
      ```
-   * Integrate with `solve_ivp(ring_rhs, (0.0, t_end), y0, method="DOP853", t_eval=t_c, rtol=1e-9, atol=1e-11)` and time it with `time.perf_counter()`.
+   * Build `y0 = np.concatenate([pos0[:, 0], pos0[:, 1], np.zeros(2 * N)])`, integrate with `solve_ivp(ring_rhs, (0.0, t_end), y0, method="DOP853", t_eval=t_c, rtol=1e-9, atol=1e-11)`, and time it with `time.perf_counter()`.
 3. **Tier 2 — Compiled C validation & wall-clock benchmark (Class `002`):**
    * Call `lib = load_particles_library()` and run `t_c, x_c, y_c, T_c, V_c = simulate_ring_c(lib, pos0, dt=0.005, n_steps=4000, masses=masses, k_bond=k_bond, k_rad=k_rad, R0=R0)`, timing the C call with `time.perf_counter()`.
    * Compute the maximum 2D position difference $\max_{t, i} \|\mathbf{r}_{i,\text{C}}(t) - \mathbf{r}_{i,\text{SciPy}}(t)\|$ and print the C speedup factor (`t_scipy / t_c`).
@@ -125,4 +127,4 @@ Combine the full `001` $\to$ `002` numerical pipeline on a uniform 2D ring of $N
    * Make a 2-panel figure (`problem2_ring_scipy_vs_c.png`):
      * **Left panel:** Radial displacement $\delta r_0(t) = \sqrt{x_0(t)^2 + y_0(t)^2} - R_0$ comparing `SciPy DOP853` (solid) and compiled C `simulate_ring_c` (dashed), annotating $\max |\Delta \mathbf{r}|$ and the C speedup.
      * **Right panel:** Log-log plot of $\max |\Delta E| / E_0$ vs. $\Delta t$ overlaid with a $\propto \Delta t^2$ reference line.
-   * **Sanity check:** At `dt = 0.005`, $\max |\mathbf{r}_{\text{C}} - \mathbf{r}_{\text{SciPy}}| \approx 1.2 \times 10^{-4}$, compiled C runs **100x–600x faster** than `SciPy DOP853`, and the Verlet energy-error log-log slope is **$\approx 2.00$**.
+   * **Sanity check:** At `dt = 0.005`, $\max |\mathbf{r}_{\text{C}} - \mathbf{r}_{\text{SciPy}}| \approx 1.2 \times 10^{-4}$ and compiled C runs **100x–600x faster** than `SciPy DOP853`; the Verlet energy errors drop cleanly from $\approx 1.5 \times 10^{-3}$ (`dt = 0.02`) through $\approx 9.2 \times 10^{-5}$ (`dt = 0.005`) to $\approx 1.5 \times 10^{-5}$ (`dt = 0.002`), giving a log-log slope of **$\approx 2.00$**.
