@@ -28,7 +28,7 @@ from ccompiler import CSharedLibraryCompiler
 from animation import Animation2D, Vector2D
 
 
-def derive_2d_spring_force_sympy() -> None:
+def derive_2d_spring_force_sympy():
     """
     Symbolically derives the force F_i = -grad_{r_i} V_ij between two particles
     connected by a spring of stiffness k and equilibrium length l0 in 2D.
@@ -46,6 +46,7 @@ def derive_2d_spring_force_sympy() -> None:
     print("  Pair potential V_ij =", V_ij)
     print("  Force on particle i : F_{i,x} = -dV_ij/dx_i =", Fx_i)
     print("                        F_{i,y} = -dV_ij/dy_i =", Fy_i)
+    return sp.lambdify((xi, yi, xj, yj, k, l0), (Fx_i, Fy_i), "numpy")
 
 
 def load_particles_library():
@@ -90,6 +91,37 @@ def load_particles_library():
     ]
     lib.integrate_ring_verlet_2d.restype = None
     return lib
+
+
+def simulate_ring_c(
+    lib,
+    pos0_xy: np.ndarray,
+    vel0_xy: np.ndarray | None = None,
+    dt: float = 0.005,
+    n_steps: int = 4000,
+    masses: np.ndarray | None = None,
+    k_bond: float | np.ndarray = 12.0,
+    k_rad: float = 4.0,
+    R0: float = 2.0,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Plain-NumPy wrapper around `lib.integrate_ring_verlet_2d` (hides `Vector2D` structs)."""
+    pos_arr = np.asarray(pos0_xy, dtype=np.float64)
+    N = len(pos_arr)
+    vel_arr = np.zeros_like(pos_arr) if vel0_xy is None else np.asarray(vel0_xy, dtype=np.float64)
+    m_arr = np.ones(N, dtype=np.float64) if masses is None else np.ascontiguousarray(masses, dtype=np.float64)
+    k_arr = np.ascontiguousarray(np.broadcast_to(k_bond, (N,)), dtype=np.float64)
+    l0_arr = np.full(N, 2.0 * R0 * np.sin(np.pi / N), dtype=np.float64)
+    VecArr = Vector2D * N
+    c_pos = VecArr(*[Vector2D(x=float(p[0]), y=float(p[1])) for p in pos_arr])
+    c_vel = VecArr(*[Vector2D(x=float(v[0]), y=float(v[1])) for v in vel_arr])
+    traj_x = np.zeros((n_steps + 1, N), dtype=np.float64)
+    traj_y = np.zeros((n_steps + 1, N), dtype=np.float64)
+    T_hist = np.zeros(n_steps + 1, dtype=np.float64)
+    V_hist = np.zeros(n_steps + 1, dtype=np.float64)
+    lib.integrate_ring_verlet_2d(
+        c_pos, c_vel, m_arr, k_arr, l0_arr, k_rad, R0, dt, n_steps, N, traj_x, traj_y, T_hist, V_hist
+    )
+    return np.linspace(0.0, n_steps * dt, n_steps + 1), traj_x, traj_y, T_hist, V_hist
 
 
 def compute_ring_normal_modes(
