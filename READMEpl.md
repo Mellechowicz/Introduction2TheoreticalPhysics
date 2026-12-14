@@ -52,6 +52,7 @@ Zamiast rozpoczynać zajęcia od niskopoziomowego zarządzania pamięcią w jęz
 | :---: | :--- | :--- | :--- | :--- |
 | **001** | [`001/`](./001/READMEpl.md) | **Obliczenia symboliczne i wizualizacja przestrzeni fazowej (`SymPy` + `Matplotlib`)** | Wykłady 001–003 (Równania Eulera–Lagrange'a, wahadło matematyczne, koralik na obracającej się obręczy, transformacja Legendre'a, portrety fazowe) | Analityczne/symboliczne wyprowadzanie równań ruchu, potencjały efektywne, analiza bifurkacji i portrety fazowe |
 | **002** | [`002/`](./002/READMEpl.md) | **Całkowanie numeryczne (`SciPy`) oraz kompilacja i użycie bibliotek C w Pythonie (`gcc` + `ctypes`)** | Wykłady 001, 003, 004 (Wahadło podwójne, równania Hamiltona, twierdzenie Liouville'a, chaos i przekroje Poincarégo) | Łączenie `SymPy` (`ccode` / `LagrangesMethod`) z `scipy.integrate.solve_ivp` oraz kompilacją bibliotek współdzielonych C (`libsolver.so`); 2 zadania studenckie |
+| **003** | [`003/`](./003/READMEpl.md) | **Problemy fizyczne I: Ruch pojedynczej cząstki z więzami oraz układy wielu oddziałujących cząstek** | Wykłady 002–004 (Mnożniki Lagrange'a, cząstka zsuwająca się ze sfery, wahadłowa maszyna Atwooda, układy sprzężone) | *(1)* Rozwiązywanie równania ruchu pojedynczej cząstki z więzami przestrzennymi; *(3)* Rozwiązywanie równań ruchu wielu oddziałujących cząstek ($N$ sprzężonych oscylatorów 2D); 2 zadania studenckie |
 
 ---
 
@@ -69,6 +70,12 @@ Zamiast rozpoczynać zajęcia od niskopoziomowego zarządzania pamięcią w jęz
 * **Przykłady fizyczne i 2 zadania studenckie:**
   1. *Oscylator harmoniczny i anharmoniczny Duffinga*: Porównanie stabilności jawnego Eulera, symplektycznego Velocity Verlet oraz RK4 w C (`simulate_1d_oscillator_c`), wraz z **Zadaniem 1** weryfikującym skalowanie błędu energii $\mathcal{O}(\Delta t^2)$ kontra $\mathcal{O}(\Delta t^4)$.
   2. *Płaskie wahadło podwójne i przekroje Poincarégo* (Wykład 001 Przykład 3 i Wykład 003 Slajd 16): Automatyczny generator `SymPy`-do-C, benchmark `SciPy` vs C, regularne i chaotyczne przekroje Poincarégo oraz **Zadanie 2** badające wykładniczą rozbieżność trajektorii („efekt motyla”) i wykładnik Lapunowa.
+
+### Spotkanie 3: [`003/READMEpl.md`](./003/READMEpl.md) — Pojedyncza cząstka z więzami oraz wiele oddziałujących cząstek (2 szczegółowo opisane zadania)
+* **Cele:** Połączenie metod numerycznych ze Spotkań 1 i 2 (portrety fazowe `SymPy`/`lambdify` + prototypowanie `SciPy` `solve_ivp` + symplektyczny Verlet w skompilowanym `C`) na więzach jednostronnych (detekcja kontaktu w robotyce) oraz sieciach $N$ sprzężonych oscylatorów.
+* **Przykłady fizyczne i 2 zadania studenckie:**
+  1. *Cząstka zsuwająca się ze sfery i wahadłowa maszyna Atwooda* (Wykłady 002–004): Siła reakcji normalnej $\lambda(\theta, \dot{\theta}) = mg\cos\theta - mR\dot{\theta}^2$ połączona z detekcją oderwania `solve_ivp`, wraz z **Zadaniem 1** łączącym kontury energii i krzywej $N = 0$ (`SymPy`/`lambdify`) z trajektoriami `solve_ivp` dla czterech prędkości początkowych $v_0$.
+  2. *Pierścień 2D $N$ sprzężonych oscylatorów (`SymPy`/`SciPy` kontra C)*: Biblioteka `particles_solver.c` dostępna przez prostą nakładkę `simulate_ring_c(...)` na tablicach `NumPy`, wraz z **Zadaniem 2** porównującym prototyp `SymPy`/`lambdify` + `solve_ivp` z symplektycznym Verletem w C (**100x–600x** szybciej) i badającym skalowanie błędu energii $\mathcal{O}(\Delta t^2)$ dla $N = 8$ cząstek.
 
 ---
 

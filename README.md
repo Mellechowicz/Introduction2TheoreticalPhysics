@@ -52,6 +52,7 @@ Instead of starting directly with low-level C memory management and manual point
 | :---: | :--- | :--- | :--- | :--- |
 | **001** | [`001/`](./001/README.md) | **Symbolic Theoretical Physics & Phase-Space Visualization (`SymPy` + `Matplotlib`)** | Lectures 001–003 (Euler–Lagrange eqs., simple pendulum, bead on a rotating hoop, Legendre transform, phase portraits) | Analytical/symbolic derivation of EOMs, effective potentials, bifurcation analysis, and phase portraits |
 | **002** | [`002/`](./002/README.md) | **Numerical Integration (`SciPy`) & Accelerating Calculations with Compiled C Libraries (`gcc` + `ctypes`)** | Lectures 001, 003, 004 (Double pendulum, Hamilton's eqs., Liouville's theorem, chaos & Poincaré sections) | Bridging `SymPy` (`ccode` / `LagrangesMethod`) with `scipy.integrate.solve_ivp` and compiled C shared libraries (`libsolver.so`); 2 focused student problems |
+| **003** | [`003/`](./003/README.md) | **Physical Problems I: Constrained Single-Particle Motion & Many Interacting Particles** | Lectures 002–004 (Lagrange multipliers, particle sliding off a sphere, Swinging Atwood Machine, coupled systems) | *(1)* Solving EOM of a single particle with imposed spatial constraints; *(3)* Solving EOMs of many interacting particles ($N$ coupled 2D oscillators); 2 focused student problems |
 
 ---
 
@@ -69,6 +70,12 @@ Instead of starting directly with low-level C memory management and manual point
 * **Physics Examples & 2 Student Problems:**
   1. *Harmonic & Quartic Duffing Oscillator*: Stability comparison of Explicit Euler, symplectic Velocity Verlet, and RK4 in C (`simulate_1d_oscillator_c`), plus **Problem 1** verifying $\mathcal{O}(\Delta t^2)$ vs. $\mathcal{O}(\Delta t^4)$ energy-error scaling.
   2. *Plane Double Pendulum & Poincaré Sections* (Lecture 001 Ex. 3 & Lecture 003 Slide 16): Automated `SymPy`-to-C pipeline, `SciPy` vs. C benchmark, regular/chaotic Poincaré sections, plus **Problem 2** measuring trajectory divergence ("butterfly effect") and the maximal Lyapunov exponent.
+
+### Meeting 3: [`003/README.md`](./003/README.md) — Constrained Single Particle & Many Interacting Particles (2 Explicit Problems)
+* **Goals:** Combine the numerical workflow from Meetings 1 and 2 (`SymPy`/`lambdify` phase portraits + `SciPy` `solve_ivp` prototyping + compiled `C` symplectic Verlet) on unilateral spatial constraints (robotic contact liftoff) and $N$-body spring networks.
+* **Physics Examples & 2 Student Problems:**
+  1. *Particle Sliding off a Sphere & Swinging Atwood Machine* (Lectures 002–004): Lagrange multiplier normal reaction $\lambda(\theta, \dot{\theta}) = mg\cos\theta - mR\dot{\theta}^2$ with `solve_ivp` terminal event detection, plus **Problem 1** combining `SymPy`/`lambdify` energy & $N = 0$ phase-space contours with `solve_ivp` detachment trajectories across four initial push speeds $v_0$.
+  2. *2D Ring of $N$ Coupled Oscillators (`SymPy`/`SciPy` vs. Compiled C)*: `particles_solver.c` exposed through the plain-`NumPy` wrapper `simulate_ring_c(...)`, plus **Problem 2** cross-checking a `SymPy`/`lambdify` `solve_ivp` prototype against C Velocity Verlet (`100x–600x` faster) and verifying $\mathcal{O}(\Delta t^2)$ energy-error scaling for $N = 8$ coupled particles.
 
 ---
 
