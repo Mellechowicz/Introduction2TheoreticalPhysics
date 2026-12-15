@@ -86,7 +86,7 @@ Suppose the particle at the top of the sphere ($\theta(0) = 0$) is given an init
    * Compare each numerical detachment angle `np.degrees(res["th_detach"])` against the analytical formula $\arccos\!\big((2 + \eta^2)/3\big)$, and print `res["x_hit"] / R_val`.
 3. **Visualization (`Matplotlib`):**
    * Build a 2-panel figure (`problem1_sphere_phase_space.png`):
-     * **Left panel (Phase portrait $(\theta, \dot{\theta})$):** Evaluate `H_fn` and `N_fn` on a 2D `np.meshgrid` covering $\theta \in [0^\circ, 90^\circ]$ and $\dot{\theta} \in [0, 4.0]\text{ rad/s}$. Plot dashed constant-energy contours $H(\theta, \dot{\theta}) = E(v_0)$ for the four $\eta$ values, draw the red detachment boundary $N(\theta, \dot{\theta}) = 0$ (shading the forbidden region $N < 0$), and overlay `(np.degrees(res["th_c"]), dth_c)` showing that each `solve_ivp` trajectory stops exactly on $N = 0$.
+     * **Left panel (Phase portrait $(\theta, \dot{\theta})$):** Evaluate `H_fn` and `N_fn` on a 2D `np.meshgrid` in **radians** (`TH, DTH = np.meshgrid(np.linspace(0.0, np.pi/2, 200), np.linspace(0.0, 4.0, 200))`) and plot against `np.degrees(TH)`. Draw dashed constant-energy contours $H(\theta, \dot{\theta}) = E(v_0)$ for the four $\eta$ values, the red detachment boundary $N(\theta, \dot{\theta}) = 0$ (shading the forbidden region $N < 0$), and overlay `(np.degrees(res["th_c"]), dth_c)` showing that each `solve_ivp` trajectory stops exactly on $N = 0$.
      * **Right panel (Real space $(x/R, y/R)$):** Draw the sphere arc and overlay all four constrained slides (`res["x_c"], res["y_c"]`) transitioning smoothly into parabolic free flight (`res["x_free"], res["y_free"]`) down to the floor $y = -R$.
 4. **Sanity check:** Expected checkpoints $(\eta \to \theta^*,\; x_{\text{hit}}/R)$: `0.0` $\to$ `48.19 deg, 1.462`; `0.4` $\to$ `43.95 deg, 1.523`; `0.7` $\to$ `33.90 deg, 1.670`; `0.9` $\to$ `20.50 deg, 1.853` (faster initial push causes *earlier* detachment yet *longer* landing range).
 
@@ -99,10 +99,15 @@ Combine the full `001` $\to$ `002` numerical pipeline on a uniform 2D ring of $N
 **Step-by-step instructions:**
 1. **Setup & initial pluck (plain `NumPy`, no `Vector2D` structs):**
    * Import `derive_2d_spring_force_sympy`, `load_particles_library`, and `simulate_ring_c` from `particles.py`.
-   * Place $N = 8$ particles at rest on the equilibrium circle `angles = np.linspace(0, 2*np.pi, N, endpoint=False)`, displacing particle `0` radially outward by `15%`:
+   * Place $N = 8$ particles at rest on the equilibrium circle, displacing particle `0` radially outward by `15%`, and define the shared time grid `t_eval`:
      ```python
+     N, R0, k_bond, k_rad, t_end = 8, 2.0, 12.0, 4.0, 20.0
+     l0 = 2.0 * R0 * np.sin(np.pi / N)
+     masses = np.ones(N, dtype=np.float64)
+     angles = np.linspace(0.0, 2.0 * np.pi, N, endpoint=False)
      r_init = np.full(N, R0); r_init[0] = 1.15 * R0
      pos0 = np.column_stack([r_init * np.cos(angles), r_init * np.sin(angles)])
+     t_eval = np.linspace(0.0, t_end, 4001)  # matches dt = 0.005, n_steps = 4000
      ```
 2. **Tier 1 — `SymPy` `lambdify` + `SciPy` `solve_ivp` prototype (Classes `001` + `002`):**
    * Call `spring_force_fn = derive_2d_spring_force_sympy()` to get the `SymPy`-derived 2D spring pair force `(Fx_i, Fy_i)`.
@@ -116,7 +121,7 @@ Combine the full `001` $\to$ `002` numerical pipeline on a uniform 2D ring of $N
          ay = (fy_b - np.roll(fy_b, 1) + fy_r) / masses
          return np.concatenate([vx, vy, ax, ay])
      ```
-   * Build `y0 = np.concatenate([pos0[:, 0], pos0[:, 1], np.zeros(2 * N)])`, integrate with `solve_ivp(ring_rhs, (0.0, t_end), y0, method="DOP853", t_eval=t_c, rtol=1e-9, atol=1e-11)`, and time it with `time.perf_counter()`.
+   * Build `y0 = np.concatenate([pos0[:, 0], pos0[:, 1], np.zeros(2 * N)])`, integrate with `solve_ivp(ring_rhs, (0.0, t_end), y0, method="DOP853", t_eval=t_eval, rtol=1e-9, atol=1e-11)`, and time it with `time.perf_counter()`.
 3. **Tier 2 — Compiled C validation & wall-clock benchmark (Class `002`):**
    * Call `lib = load_particles_library()` and run `t_c, x_c, y_c, T_c, V_c = simulate_ring_c(lib, pos0, dt=0.005, n_steps=4000, masses=masses, k_bond=k_bond, k_rad=k_rad, R0=R0)`, timing the C call with `time.perf_counter()`.
    * Compute the maximum 2D position difference $\max_{t, i} \|\mathbf{r}_{i,\text{C}}(t) - \mathbf{r}_{i,\text{SciPy}}(t)\|$ and print the C speedup factor (`t_scipy / t_c`).

@@ -86,7 +86,7 @@ Załóż, że cząstce na szczycie sfery ($\theta(0) = 0$) nadano początkową p
    * Porównaj każdy numeryczny kąt oderwania `np.degrees(res["th_detach"])` z krzywą analityczną $\arccos\!\big((2 + \eta^2)/3\big)$ i wypisz znormalizowany zasięg upadku `res["x_hit"] / R_val`.
 3. **Wizualizacja (`Matplotlib`):**
    * Sporządź dwupanelowy wykres (`problem1_sphere_phase_space.png`):
-     * **Panel lewy (Portret fazowy $(\theta, \dot{\theta})$):** Wyznacz wartości `H_fn` i `N_fn` na siatce `np.meshgrid` dla $\theta \in [0^\circ, 90^\circ]$ oraz $\dot{\theta} \in [0, 4.0]\text{ rad/s}$. Narysuj przerywane izolinie stałej energii $H(\theta, \dot{\theta}) = E(v_0)$ dla czterech wartości $\eta$, czerwoną krzywą graniczną $N(\theta, \dot{\theta}) = 0$ (z wycieniowanym obszarem niedostępnym $N < 0$) oraz nałóż krzywe `(np.degrees(res["th_c"]), dth_c)`, sprawdzając, że każda trajektoria z `solve_ivp` zatrzymuje się dokładnie na krzywej $N = 0$.
+     * **Panel lewy (Portret fazowy $(\theta, \dot{\theta})$):** Wyznacz wartości `H_fn` i `N_fn` na siatce `np.meshgrid` w **radianach** (`TH, DTH = np.meshgrid(np.linspace(0.0, np.pi/2, 200), np.linspace(0.0, 4.0, 200))`) i rysuj względem `np.degrees(TH)`. Narysuj przerywane izolinie stałej energii $H(\theta, \dot{\theta}) = E(v_0)$ dla czterech wartości $\eta$, czerwoną krzywą graniczną $N(\theta, \dot{\theta}) = 0$ (z wycieniowanym obszarem niedostępnym $N < 0$) oraz nałóż krzywe `(np.degrees(res["th_c"]), dth_c)`, sprawdzając, że każda trajektoria z `solve_ivp` zatrzymuje się dokładnie na krzywej $N = 0$.
      * **Panel prawy (Przestrzeń rzeczywista $(x/R, y/R)$):** Narysuj obrys sfery oraz nałóż wszystkie cztery trajektorie zsuwania (`res["x_c"], res["y_c"]`) przechodzące płynnie w paraboliczny lot swobodny (`res["x_free"], res["y_free"]`) aż do podłoża $y = -R$.
 4. **Kontrola poprawności wyników:** Oczekiwane punkty kontrolne $(\eta \to \theta^*,\; x_{\text{hit}}/R)$: `0.0` $\to$ `48.19 deg, 1.462`; `0.4` $\to$ `43.95 deg, 1.523`; `0.7` $\to$ `33.90 deg, 1.670`; `0.9` $\to$ `20.50 deg, 1.853` (większe pchnięcie powoduje *wcześniejsze* oderwanie, ale *większy* zasięg lotu).
 
@@ -99,10 +99,15 @@ Połącz cały potok obliczeniowy `001` $\to$ `002` dla jednorodnego pierścieni
 **Szczegółowa instrukcja krok po kroku:**
 1. **Konfiguracja i początkowe wychylenie (zwykłe tablice `NumPy`, bez struktur `Vector2D`):**
    * Zaimportuj `derive_2d_spring_force_sympy`, `load_particles_library` oraz `simulate_ring_c` z pliku `particles.py`.
-   * Umieść $N = 8$ cząstek w spoczynku na okręgu równowagi `angles = np.linspace(0, 2*np.pi, N, endpoint=False)`, wychylając cząstkę `0` radialnie na zewnątrz o `15%`:
+   * Umieść $N = 8$ cząstek w spoczynku na okręgu równowagi, wychylając cząstkę `0` radialnie na zewnątrz o `15%`, oraz zdefiniuj wspólną siatkę czasową `t_eval`:
      ```python
+     N, R0, k_bond, k_rad, t_end = 8, 2.0, 12.0, 4.0, 20.0
+     l0 = 2.0 * R0 * np.sin(np.pi / N)
+     masses = np.ones(N, dtype=np.float64)
+     angles = np.linspace(0.0, 2.0 * np.pi, N, endpoint=False)
      r_init = np.full(N, R0); r_init[0] = 1.15 * R0
      pos0 = np.column_stack([r_init * np.cos(angles), r_init * np.sin(angles)])
+     t_eval = np.linspace(0.0, t_end, 4001)  # odpowiada dt = 0.005, n_steps = 4000
      ```
 2. **Etap 1 — prototyp `SymPy` `lambdify` + `SciPy` `solve_ivp` (Laboratoria `001` + `002`):**
    * Wywołaj `spring_force_fn = derive_2d_spring_force_sympy()`, otrzymując wyprowadzoną w `SymPy` funkcję siły sprężystej pary cząstek `(Fx_i, Fy_i)`.
@@ -116,7 +121,7 @@ Połącz cały potok obliczeniowy `001` $\to$ `002` dla jednorodnego pierścieni
          ay = (fy_b - np.roll(fy_b, 1) + fy_r) / masses
          return np.concatenate([vx, vy, ax, ay])
      ```
-   * Utwórz stan początkowy `y0 = np.concatenate([pos0[:, 0], pos0[:, 1], np.zeros(2 * N)])`, scałkuj równania metodą `solve_ivp(ring_rhs, (0.0, t_end), y0, method="DOP853", t_eval=t_c, rtol=1e-9, atol=1e-11)` i zmierz czas wykonania przez `time.perf_counter()`.
+   * Utwórz stan początkowy `y0 = np.concatenate([pos0[:, 0], pos0[:, 1], np.zeros(2 * N)])`, scałkuj równania metodą `solve_ivp(ring_rhs, (0.0, t_end), y0, method="DOP853", t_eval=t_eval, rtol=1e-9, atol=1e-11)` i zmierz czas wykonania przez `time.perf_counter()`.
 3. **Etap 2 — walidacja skompilowanego kodu C i pomiar przyspieszenia (Laboratorium `002`):**
    * Wywołaj `lib = load_particles_library()` oraz `t_c, x_c, y_c, T_c, V_c = simulate_ring_c(lib, pos0, dt=0.005, n_steps=4000, masses=masses, k_bond=k_bond, k_rad=k_rad, R0=R0)`, mierząc czas wykonania funkcji C przez `time.perf_counter()`.
    * Oblicz maksymalną różnicę położeń 2D $\max_{t, i} \|\mathbf{r}_{i,\text{C}}(t) - \mathbf{r}_{i,\text{SciPy}}(t)\|$ i wypisz współczynnik przyspieszenia (`t_scipy / t_c`).
