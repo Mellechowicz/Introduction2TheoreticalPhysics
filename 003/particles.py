@@ -99,7 +99,7 @@ def simulate_ring_c(
     vel0_xy: np.ndarray | None = None,
     dt: float = 0.005,
     n_steps: int = 4000,
-    masses: np.ndarray | None = None,
+    masses: float | np.ndarray | None = None,
     k_bond: float | np.ndarray = 12.0,
     k_rad: float = 4.0,
     R0: float = 2.0,
@@ -108,7 +108,7 @@ def simulate_ring_c(
     pos_arr = np.asarray(pos0_xy, dtype=np.float64)
     N = len(pos_arr)
     vel_arr = np.zeros_like(pos_arr) if vel0_xy is None else np.asarray(vel0_xy, dtype=np.float64)
-    m_arr = np.ones(N, dtype=np.float64) if masses is None else np.ascontiguousarray(masses, dtype=np.float64)
+    m_arr = np.ones(N, dtype=np.float64) if masses is None else np.ascontiguousarray(np.broadcast_to(masses, (N,)), dtype=np.float64)
     k_arr = np.ascontiguousarray(np.broadcast_to(k_bond, (N,)), dtype=np.float64)
     l0_arr = np.full(N, 2.0 * R0 * np.sin(np.pi / N), dtype=np.float64)
     VecArr = Vector2D * N
