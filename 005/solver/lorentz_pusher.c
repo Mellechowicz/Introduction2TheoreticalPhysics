@@ -182,3 +182,96 @@ void integrate_lorentz_boris(
         tau_out[step] = tau;
     }
 }
+
+/*
+ * Covariant 4-vector RHS in invariant proper time tau:
+ *   dx^mu / dtau = u^mu
+ *   du^mu / dtau = (q / m) * F^mu_alpha * u^alpha
+ * with mixed tensor F^mu_alpha = F^{mu nu} eta_{nu alpha}, eta = diag(+1,-1,-1,-1).
+ */
+static void covariant_rhs_8d(
+    const double state[8],
+    double dstate[8],
+    double q_over_m,
+    double c,
+    const double E_vec[3],
+    const double B_vec[3]
+) {
+    const double u0 = state[4];
+    const double ux = state[5];
+    const double uy = state[6];
+    const double uz = state[7];
+    const double Ex = E_vec[0], Ey = E_vec[1], Ez = E_vec[2];
+    const double Bx = B_vec[0], By = B_vec[1], Bz = B_vec[2];
+
+    dstate[0] = u0;
+    dstate[1] = ux;
+    dstate[2] = uy;
+    dstate[3] = uz;
+
+    dstate[4] = q_over_m * (Ex * ux + Ey * uy + Ez * uz) / c;
+    dstate[5] = q_over_m * (Ex * u0 / c + Bz * uy - By * uz);
+    dstate[6] = q_over_m * (Ey * u0 / c - Bz * ux + Bx * uz);
+    dstate[7] = q_over_m * (Ez * u0 / c + By * ux - Bx * uy);
+}
+
+void integrate_covariant_tau_rk4(
+    const double x0_4[4],
+    const double u0_4[4],
+    double q,
+    double m,
+    double c,
+    const double E_vec[3],
+    const double B_vec[3],
+    double dtau,
+    int n_steps,
+    double* state8_out
+) {
+    double y[8], y_tmp[8];
+    double k1[8], k2[8], k3[8], k4[8];
+    const double q_over_m = q / m;
+
+    for (int i = 0; i < 4; ++i) {
+        y[i] = x0_4[i];
+        y[4 + i] = u0_4[i];
+    }
+    for (int j = 0; j < 8; ++j) state8_out[j] = y[j];
+
+    for (int step = 1; step <= n_steps; ++step) {
+        covariant_rhs_8d(y, k1, q_over_m, c, E_vec, B_vec);
+
+        for (int j = 0; j < 8; ++j) y_tmp[j] = y[j] + 0.5 * dtau * k1[j];
+        covariant_rhs_8d(y_tmp, k2, q_over_m, c, E_vec, B_vec);
+
+        for (int j = 0; j < 8; ++j) y_tmp[j] = y[j] + 0.5 * dtau * k2[j];
+        covariant_rhs_8d(y_tmp, k3, q_over_m, c, E_vec, B_vec);
+
+        for (int j = 0; j < 8; ++j) y_tmp[j] = y[j] + dtau * k3[j];
+        covariant_rhs_8d(y_tmp, k4, q_over_m, c, E_vec, B_vec);
+
+        for (int j = 0; j < 8; ++j) {
+            y[j] += (dtau / 6.0) * (k1[j] + 2.0 * k2[j] + 2.0 * k3[j] + k4[j]);
+            state8_out[step * 8 + j] = y[j];
+        }
+    }
+}
+
+void boost_worldline_4vec_c(
+    const double B_mat[16],
+    const double* state8_in,
+    double* state8_out,
+    int n_points
+) {
+    for (int idx = 0; idx < n_points; ++idx) {
+        const double* xin = state8_in + idx * 8;
+        const double* uin = xin + 4;
+        double* xout = state8_out + idx * 8;
+        double* uout = xout + 4;
+
+        for (int mu = 0; mu < 4; ++mu) {
+            const double* row = B_mat + mu * 4;
+            xout[mu] = row[0] * xin[0] + row[1] * xin[1] + row[2] * xin[2] + row[3] * xin[3];
+            uout[mu] = row[0] * uin[0] + row[1] * uin[1] + row[2] * uin[2] + row[3] * uin[3];
+        }
+    }
+}
