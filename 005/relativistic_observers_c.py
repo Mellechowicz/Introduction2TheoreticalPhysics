@@ -162,3 +162,85 @@ def boost_4vec_trajectory_c(lib, state8: np.ndarray, beta_vec) -> np.ndarray:
     s_out = np.zeros_like(s_in)
     lib.boost_worldline_4vec_c(B_flat, s_in, s_out, len(s_in))
     return s_out
+
+
+def main() -> None:
+    lib = load_lorentz_c_library()
+
+    # Benchmark: crossed fields E = (0, 0.4, 0), B = (0, 0, 1), rest start, t_end = 40
+    E_S = np.array([0.0, 0.4, 0.0])
+    B_S = np.array([0.0, 0.0, 1.0])
+    r0 = np.array([0.0, 0.0, 0.0])
+    v0 = np.array([0.0, 0.0, 0.0])
+    t_end = 40.0
+    dt = 0.005
+    n_steps = int(round(t_end / dt))
+    t_eval = np.linspace(0.0, t_end, n_steps + 1)
+
+    # 1. SciPy DOP853 reference
+    t0 = time.perf_counter()
+    sol_sp = integrate_em_scipy(r0, v0, E_S, B_S, t_span=(0.0, t_end), t_eval=t_eval)
+    t_scipy = time.perf_counter() - t0
+
+    # 2. C Boris (warm-up + averaged timing)
+    res_boris = simulate_lorentz_c(lib, r0, v0, E_S, B_S, dt=dt, n_steps=n_steps, method="boris")
+    t0 = time.perf_counter()
+    for _ in range(20):
+        res_boris = simulate_lorentz_c(lib, r0, v0, E_S, B_S, dt=dt, n_steps=n_steps, method="boris")
+    t_boris = (time.perf_counter() - t0) / 20.0
+    pos_diff = float(np.max(np.linalg.norm(res_boris["r"] - sol_sp["r"], axis=1)))
+
+    # 3. Covariant proper-time C covariance test (S -> drift frame S' with beta_x = 0.4)
+    dtau, n_tau = 0.005, 6000
+    beta = np.array([0.4, 0.0, 0.0])
+    res_tau_S = simulate_covariant_tau_c(lib, r0, v0, E_S, B_S, dtau=dtau, n_steps=n_tau)
+    boosted_8 = boost_4vec_trajectory_c(lib, res_tau_S["state8"], beta)
+
+    E_p, B_p = boost_em_fields(E_S, B_S, beta)
+    v0_p = boost_velocity(v0, beta)
+    res_tau_Sp = simulate_covariant_tau_c(lib, r0, v0_p, E_p, B_p, dtau=dtau, n_steps=n_tau)
+
+    cov_err = float(np.max(np.linalg.norm(boosted_8[:, 0:4] - res_tau_Sp["x4"], axis=1)))
+    mass_shell_err = float(np.max(np.abs(res_tau_S["u_norm_sq"] - 1.0)))
+
+    print("=== Compiled C Relativistic Pushers & Covariant Check (Lab 005) ===")
+    print(f"  SciPy DOP853 ({n_steps} pts)  : {t_scipy * 1e3:7.2f} ms")
+    print(f"  C Boris ({n_steps} steps)     : {t_boris * 1e3:7.3f} ms  ({t_scipy / t_boris:.1f}x faster)")
+    print(f"  Max |r_Boris - r_SciPy|       : {pos_diff:.3e}")
+    print(f"  4-vector covariance error     : {cov_err:.3e}  (identical proper-time grid!)")
+    print(f"  Mass-shell |u_mu u^mu - c^2|  : {mass_shell_err:.3e}")
+
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.6), constrained_layout=True)
+
+    axes[0].plot(res_tau_S["r"][:, 0], res_tau_S["r"][:, 1], color="#3333b2", lw=2.0)
+    axes[0].set_xlabel(r"$x$ (lab $S$)")
+    axes[0].set_ylabel(r"$y$ (lab $S$)")
+    axes[0].set_title(r"Lab $S$: $\mathbf{E}=(0,0.4,0),\,\mathbf{B}=(0,0,1)$")
+    axes[0].grid(True, alpha=0.3)
+
+    axes[1].plot(boosted_8[:, 1], boosted_8[:, 2], color="#3333b2", lw=2.4, label=r"$\Lambda x_S(\tau)$ (boosted)")
+    axes[1].plot(res_tau_Sp["r"][:, 0], res_tau_Sp["r"][:, 1], color="#bc2c65", lw=1.7, ls="--", label="Direct C in $S'$")
+    axes[1].set_aspect("equal", adjustable="box")
+    axes[1].set_xlabel(r"$x'$ (drift frame $\beta_x=0.4$)")
+    axes[1].set_ylabel(r"$y'$")
+    axes[1].set_title(rf"Exact circle in $S'$ (err $= {cov_err:.1e}$)")
+    axes[1].legend(fontsize=8.5)
+    axes[1].grid(True, alpha=0.3)
+
+    axes[2].plot(res_tau_S["tau"], res_tau_S["gamma"], color="#3333b2", lw=2.0, label=r"$\gamma_S(\tau)$ (cycloid)")
+    axes[2].plot(res_tau_Sp["tau"], res_tau_Sp["gamma"], color="#008000", lw=2.2, ls="--", label=r"$\gamma_{S'}(\tau)$ (const!)")
+    axes[2].set_xlabel(r"Invariant proper time $\tau$")
+    axes[2].set_ylabel(r"Lorentz factor $\gamma$")
+    axes[2].set_title(rf"Energy in $S$ vs $S'$ (C speedup: {t_scipy / t_boris:.0f}x)")
+    axes[2].legend(fontsize=8.8)
+    axes[2].grid(True, alpha=0.3)
+
+    out_path = "relativistic_c_benchmark.png"
+    fig.savefig(out_path, dpi=160, facecolor="white")
+    print(f"[Lab 005] Saved benchmark figure to {out_path}")
+    if "--no-show" not in sys.argv and os.environ.get("DISPLAY"):
+        plt.show()
+
+
+if __name__ == "__main__":
+    main()
