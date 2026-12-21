@@ -102,7 +102,7 @@ Simulate a particle starting from rest ($\mathbf{r}_0 = \mathbf{0}, \mathbf{v}_0
 6. **Visualization (`Matplotlib`) & sanity check:** Build a 2-panel figure (`problem1_multi_observer_sweep.png`):
    * **Left panel:** Observer trajectories $(x', y')$ for 5 representative observers $\beta_x \in \{-0.4, 0.0, 0.4, 0.6, 0.8\}$, showing backward-drifting cycloids collapsing into an exact pure circle at $\beta_x = 0.4$ and turning into forward-drifting cycloids for $\beta_x > 0.4$.
    * **Right panel:** Coordinate period $T'(\beta_x)$ (markers vs. analytical curve) and $\gamma'_{\max}(\beta_x)$ (secondary axis or inset) vs. $\beta_x$, highlighting the global minimum at $\beta_x = 0.4$.
-   * **Sanity check:** Across all 9 observers, covariance error `< 1e-11` and mass-shell error `< 1e-13`; at $\beta_x = 0.4$, $T'_{\min} = 7.4800$ and $\gamma'_{\max} = 1.0911$, rising to $T' = 12.6501$ ($\gamma'_{\max} = 2.440$) at $\beta_x = -0.6$ and $T' = 9.2495$ ($\gamma'_{\max} = 1.667$) at $\beta_x = +0.8$.
+   * **Sanity check:** Across all 9 observers, covariance error `< 1e-11` and mass-shell error `< 1e-12`; at $\beta_x = 0.4$, $T'_{\min} = 7.4800$ and $\gamma'_{\max} = 1.0911$, rising to $T' = 12.6501$ ($\gamma'_{\max} = 2.440$) at $\beta_x = -0.6$ and $T' = 9.2495$ ($\gamma'_{\max} = 1.667$) at $\beta_x = +0.8$.
 
 ---
 
