@@ -1,19 +1,19 @@
-# Laboratorium 004 — Cząstka naładowana w skrzyżowanych polach E i B (Część I): Tensor pola, transformacje Lorentza i filtr prędkości Wiena (`SymPy` + `SciPy`)
+# Laboratorium 004 — Cząstka relatywistyczna w polach elektromagnetycznych I: Tensor pola, pchnięcia Lorentza 3D i równoważność obserwatorów (`SymPy` + `SciPy`)
 
 English version available in [`README.md`](./README.md).
 
 ---
 
-## 1. Cele zajęć i motywacja przemysłowa
+## 1. Cele zajęć i zgodność z sylabusem
 
-Spotkania 004 oraz 005 poświęcone są jednemu z najważniejszych modeli mechaniki relatywistycznej i elektrodynamiki klasycznej — **ruchowi relatywistycznej cząstki naładowanej w skrzyżowanych polach elektrycznym i magnetycznym ($\mathbf{E} \perp \mathbf{B}$)**, wyprowadzonemu bezpośrednio na **Wykładzie 006 (Slajdy 7–15)** oraz **Wykładzie 009 (Slajdy 3, 8–10, 12)** i realizującemu **Temat laboratoryjny 2 z sylabusa** (*rozwiązywanie równania ruchu cząstki naładowanej w polach zewnętrznych*).
+Spotkania `004` i `005` stosują poznany warsztat obliczeniowy (`SymPy` + `SciPy` + skompilowane `C` + `Matplotlib`) do **relatywistycznej cząstki naładowanej w ogólnych jednorodnych polach elektromagnetycznych ($\mathbf{E}, \mathbf{B}$ pod dowolnym kątem) obserwowanych przez wielu ruchomych obserwatorów inercjalnych**, realizując **Wykłady 006 i 009** oraz **Temat laboratoryjny 2 z sylabusa** (*rozwiązywanie równania ruchu cząstki naładowanej w polach zewnętrznych*).
 
-> **Dlaczego ten model ma kluczowe znaczenie w przemyśle?**
-> * **Przemysł kosmiczny (silniki plazmowe Halla):** Napędy elektryczne utrzymujące na orbicie satelity SpaceX Starlink, OneWeb, sondy ESA BepiColombo oraz NASA Psyche wykorzystują skrzyżowane osiowe pole $\mathbf{E}$ i radialne pole $\mathbf{B}$ ($E \ll cB$) do uwięzienia elektronów w zamkniętym azymutalnym prądzie dryfu $\mathbf{E}\times\mathbf{B}$, podczas gdy cięższe jony gazu roboczego są przyspieszane osiowo, generując ciąg.
-> * **Przemysł półprzewodnikowy (rozpylanie magnetronowe / magnetron sputtering):** Cienkie warstwy metaliczne i tlenkowe w procesorach oraz ogniwach fotowoltaicznych nakłada się w magnetronach, w których cykloidalny dryf $\mathbf{E}\times\mathbf{B}$ więzi elektrony plazmy tuż nad tarczą.
-> * **Nanofabrykacja i spektrometria mas (filtry prędkości Wiena):** Warunek braku ugięcia toru $\mathbf{v} = \mathbf{E}\times\mathbf{B}/B^2$ z **Wykładu 009, Slajd 10** służy do selekcji monoenergetycznych wiązek jonów w implantatorach płytek krzemowych oraz mikroskopach FIB (*Focused Ion Beam*).
+> **Dlaczego transformacje między obserwatorami są kluczowe w fizyce i przemyśle:**
+> * **Akceleratory cząstek i źródła synchrotronowe (CERN LHC, XFEL, SOLARIS):** W układzie spoczynkowym wiązki statyczne undulatory magnetyczne transformują się przez $F'^{\mu\nu} = B^\mu{}_\alpha F^{\alpha\beta} (B^T)_\beta{}^\nu$ w prawie płaskie fale elektromagnetyczne, upraszczając analizę promieniowania i stabilności wiązki.
+> * **Napęd kosmiczny i magnetosfery (silniki Halla, wiatr słoneczny):** Przejście do układu dryfu $\mathbf{E}\times\mathbf{B}$ eliminuje pole $\mathbf{E}'$ (gdy $E < cB$ oraz $\mathbf{E}\cdot\mathbf{B} = 0$), sprowadzając złożoną cykloidę do czystego ruchu po okręgu.
+> * **Astrofizyka relatywistyczna (magnetosfery pulsarów i dżety):** Gdy $\mathbf{E}\cdot\mathbf{B} \neq 0$, żaden obserwator nie widzi wyłącznie pola elektrycznego ani wyłącznie magnetycznego — przejście do **układu pól równoległych** ($\mathbf{E}^* \parallel \mathbf{B}^*$) rozprzęga krążenie poprzeczne od przyspieszania podłużnego.
 
-Na **Spotkaniu 004** (`004/`) wyprowadzisz symbolicznie niezmienniki i transformacje pola w `SymPy`, przetestujesz relatywistyczne trajektorie w `SciPy` oraz rozwiążesz **2 konkretne zadania**. (Na **Spotkaniu 005** przyspieszymy obliczenia 3D oraz niejednorodny dryf $\nabla B$ za pomocą skompilowanej biblioteki C.)
+Na **Spotkaniu `004`** udowodnisz kowariantność tensora pola symbolicznie w `SymPy`, sprawdzisz równoważność trajektorii dla dowolnych obserwatorów 3D w `SciPy` oraz rozwiążesz **2 samodzielne zadania**. (Na **Spotkaniu `005`** skompilujesz w C algorytmy czasu współrzędnościowego i czasu własnego $\tau$ do szybkich skanów wielu obserwatorów i reżimów ultrarelatywistycznych.)
 
 ---
 
@@ -21,93 +21,104 @@ Na **Spotkaniu 004** (`004/`) wyprowadzisz symbolicznie niezmienniki i transform
 
 | Plik | Przeznaczenie |
 | :--- | :--- |
-| [`field_tensor_and_lorentz_boost.py`](./field_tensor_and_lorentz_boost.py) | Symboliczna konstrukcja w `SymPy` tensorów $F^{\mu\nu}$ i $\tilde{F}^{\mu\nu}$, dowód niezmienniczości $B^2 - E^2/c^2$ oraz $\mathbf{E}\cdot\mathbf{B}$, wyznaczenie pchnięcia Lorentza do układu czystego pola $\mathbf{B}'$ lub $\mathbf{E}'$ oraz lagranżjan relatywistyczny w cechowaniu Landaua. |
-| [`crossed_fields_scipy.py`](./crossed_fields_scipy.py) | Relatywistyczny integrator `SciPy` (`DOP853`) `integrate_crossed_fields_scipy(...)` oraz transformacja linii świata `lorentz_boost_trajectory_x(...)` demonstrujące trzy reżimy ($E < cB$, $E = cB$, $E > cB$). |
+| [`field_tensor_and_lorentz_boost.py`](./field_tensor_and_lorentz_boost.py) | Symboliczne dowody w `SymPy`: $B^T \eta B = \eta$, niezmienniczość $I_1 = c^2 B^2 - E^2$ oraz $I_2 = c\,\mathbf{E}\cdot\mathbf{B}$, warunek układu pól równoległych oraz kowariantne równanie $m\,du^\mu/d\tau = q\,F^\mu{}_\alpha u^\alpha$. Udostępnia też funkcje `NumPy`: `lorentz_boost_matrix`, `boost_em_fields`, `field_invariants`, `parallel_frame_boost`, `boost_velocity` i `boost_worldline`. |
+| [`relativistic_em_scipy.py`](./relativistic_em_scipy.py) | Integrator `SciPy` `DOP853` `integrate_em_scipy(...)` (ewoluujący $(\mathbf{r}, \mathbf{p}, \tau)$ w dowolnym jednorodnym polu 3D $\mathbf{E}, \mathbf{B}$) oraz funkcja porównująca obserwatorów `compare_in_observer_frame(...)`. |
 
 ---
 
 ## 3. Pierwsze uruchomienie i kontrola poprawności
 
-Najpierw uruchom oba gotowe skrypty w katalogu `004/`:
+Najpierw uruchom oba skrypty bazowe w katalogu `004/`:
 ```bash
 cd 004
 python3 field_tensor_and_lorentz_boost.py
-python3 crossed_fields_scipy.py --no-show
+python3 relativistic_em_scipy.py --no-show
 ```
 
 | Skrypt | Oczekiwany wynik kontrolny w konsoli | Zapisany wykres |
 | :--- | :--- | :--- |
-| `field_tensor_and_lorentz_boost.py` | `Invariance check = 0`; `Pure-magnetic frame: beta = Ey/(Bz*c)` | *(wyjście symboliczne)* |
-| `crossed_fields_scipy.py` | `Max energy error ~ 1e-13`; `Max canonical P_x error ~ 1e-13` | `crossed_fields_regimes.png` |
+| `field_tensor_and_lorentz_boost.py` | `Metric check B^T eta B - eta = 0 : True`; `Boost check ... : 0 0`; `Rotation check ... : 0 0` | *(wynik symboliczny)* |
+| `relativistic_em_scipy.py` | `Max \|r'_boosted - r'_direct_S'\| ~ 5.6e-10`; `Max \|tau_S - tau_S'\| ~ 2.2e-10` | `relativistic_em_observers.png` |
 
 ---
 
 ## 4. Sformułowanie teoretyczne (Wykłady 006 i 009)
 
-### A. Relatywistyczny lagranżjan i równania ruchu we współrzędnych $(\mathbf{r}, \mathbf{p})$
-Zgodnie z **Wykładem 006, Slajd 7** oraz **Wykładem 009, Slajdy 3 i 12**, cząstka o ładunku $q$ i masie spoczynkowej $m$ w potencjałach $(\phi, \mathbf{A})$ opisana jest lagranżjanem:
-$$L(\mathbf{r}, \mathbf{v}) = -\frac{mc^2}{\gamma} - q\phi(\mathbf{r}, t) + q\,\mathbf{v}\cdot\mathbf{A}(\mathbf{r}, t), \qquad \gamma = \frac{1}{\sqrt{1 - v^2/c^2}}.$$
-Dla jednorodnych pól skrzyżowanych $\mathbf{E} = (0, E_y, 0)$ oraz $\mathbf{B} = (0, 0, B_z)$ w **cechowaniu Landaua** $\phi = -E_y y$, $\mathbf{A} = (-B_z y, 0, 0)$ współrzędne $x, z$ oraz czas $t$ są cykliczne, co daje zachowane pędy uogólnione $P_x = p_x - qB_z y$, $P_z = p_z$ oraz zachowaną energię całkowitą $\mathcal{E} = \gamma mc^2 - qE_y y$.
+Przyjmujemy sygnaturę metryki $\eta_{\mu\nu} = \mathrm{diag}(+1, -1, -1, -1)$, czteropołożenie $x^\mu = (ct, \mathbf{r})$ oraz czteroprędkość $u^\mu = dx^\mu/d\tau = (\gamma c, \gamma\mathbf{v})$:
 
-Numerycznie całkujemy bezpośrednio położenie $\mathbf{r}$ oraz relatywistyczny pęd kinetyczny $\mathbf{p} = \gamma m\mathbf{v}$:
-$$\frac{d\mathbf{r}}{dt} = \mathbf{v} = \frac{\mathbf{p}}{m\gamma(\mathbf{p})}, \qquad \frac{d\mathbf{p}}{dt} = q\left(\mathbf{E} + \mathbf{v}\times\mathbf{B}\right), \qquad \gamma(\mathbf{p}) = \sqrt{1 + \frac{|\mathbf{p}|^2}{(mc)^2}},$$
-co automatycznie gwarantuje $|\mathbf{v}| < c$ dla dowolnie dużego pędu $|\mathbf{p}|$!
+### A. Ogólne pchnięcie Lorentza 3D i tensor pola elektromagnetycznego
+Obserwator $S'$ poruszający się z dowolną prędkością $\mathbf{V} = \boldsymbol{\beta} c$ ($\beta = \|\boldsymbol{\beta}\| < 1$, $\gamma = (1-\beta^2)^{-1/2}$) względem układu laboratoryjnego $S$ transformuje czterowektory przez $x'^\mu = B^\mu{}_\nu(\boldsymbol{\beta})\,x^\nu$, a kontrawariantny tensor pola $F^{\mu\nu}$ (*Wykład 009, Slajd 8*) przez $F'^{\mu\nu} = B^\mu{}_\alpha F^{\alpha\beta} (B^T)_\beta{}^\nu$:
+$$\mathbf{E}'_\parallel = \mathbf{E}_\parallel, \quad \mathbf{E}'_\perp = \gamma(\mathbf{E}_\perp + \boldsymbol{\beta}\times c\mathbf{B}), \qquad \mathbf{B}'_\parallel = \mathbf{B}_\parallel, \quad c\mathbf{B}'_\perp = \gamma(c\mathbf{B}_\perp - \boldsymbol{\beta}\times\mathbf{E}).$$
+Dwie wielkości skalarne mają identyczną wartość dla **każdego** obserwatora inercjalnego:
+$$I_1 = \frac{c^2}{2} F_{\mu\nu} F^{\mu\nu} = c^2 B^2 - E^2, \qquad I_2 = -\frac{c^2}{4} F_{\mu\nu} \tilde{F}^{\mu\nu} = c\,\mathbf{E}\cdot\mathbf{B}.$$
 
-### B. Transformacja Lorentza pola i trzy reżimy fizyczne (Wykład 009, Slajd 10)
-Przy przejściu do układu $S'$ poruszającego się wzdłuż osi $+\hat{\mathbf{x}}$ (kierunek $\mathbf{E}\times\mathbf{B}$) z prędkością $\mathbf{V} = \beta c\,\hat{\mathbf{x}}$ oraz $\gamma_B = (1 - \beta^2)^{-1/2}$:
-$$E_y' = \gamma_B(E_y - \beta c B_z), \qquad cB_z' = \gamma_B(cB_z - \beta E_y), \qquad B'^2 - \frac{E'^2}{c^2} = B_z^2 - \frac{E_y^2}{c^2} = \text{const}.$$
-
-1. **Reżim magnetyczny ($E_y < cB_z$):** Wybór $\beta = E_y / (cB_z) < 1$ daje $\mathbf{E}' = \mathbf{0}$ oraz $B_z' = B_z / \gamma_B$! W układzie $S'$ cząstka zakreśla zwykły okrąg cyklotronowy, który po powrocie do układu laboratoryjnego $S$ staje się **cykloidą / trochoidą dryfującą wzdłuż $+\hat{\mathbf{x}}$** z uniwersalną prędkością $v_d = E_y / B_z$.
-2. **Próg krytyczny ($E_y = cB_z$):** Niezmiennik zerowy $B^2 - E^2/c^2 = 0$ („jak światło”); granica uwięzienia magnetycznego.
-3. **Reżim elektryczny ($E_y > cB_z$):** Wybór $\beta = cB_z / E_y < 1$ daje $\mathbf{B}' = \mathbf{0}$; w $S'$ cząstka podlega jednostajnemu przyspieszeniu hiperbolicznemu w czystym polu elektrycznym ($|\mathbf{v}| \to c$).
+### B. Relatywistyczne równania ruchu i układ pól równoległych
+W dowolnym układzie inercjalnym cząstka o ładunku $q$ i masie spoczynkowej $m$ spełnia kowariantne równanie $m\,du^\mu/d\tau = q\,F^\mu{}_\alpha u^\alpha$, równoważne w czasie współrzędnościowym $t$:
+$$\frac{d\mathbf{r}}{dt} = \mathbf{v} = \frac{\mathbf{p}}{m\gamma}, \qquad \frac{d\mathbf{p}}{dt} = q(\mathbf{E} + \mathbf{v}\times\mathbf{B}), \qquad \frac{d\tau}{dt} = \frac{1}{\gamma}, \qquad \gamma = \sqrt{1 + \frac{|\mathbf{p}|^2}{(mc)^2}}.$$
+Dla dowolnego pola niezerowego (nienullowego) pchnięcie wzdłuż $\mathbf{E}\times\mathbf{B}$ z prędkością $\beta^* \in [0, 1)$ spełniającą
+$$\frac{\beta^*}{1 + (\beta^*)^2} = \frac{\|\mathbf{E}\times c\mathbf{B}\|}{E^2 + c^2 B^2}$$
+prowadzi do **układu pól równoległych $S^*$**, w którym $\mathbf{E}^* \times \mathbf{B}^* = \mathbf{0}$ (redukującego się do $\mathbf{E}^* = \mathbf{0}$ przy $I_2 = 0, I_1 > 0$ lub $\mathbf{B}^* = \mathbf{0}$ przy $I_2 = 0, I_1 < 0$).
 
 ---
 
 ## 5. Zadania do wykonania (2 zadania)
 
-Pracujemy w jednostkach bezwymiarowych $c = 1, B_z = 1$ (długość w jednostkach $mc/(qB_z)$, czas w $m/(qB_z)$). Utwórz skrypt `moje_lab004.py` w katalogu `004/`, aby rozwiązać poniższe dwa zadania.
+Pracuj w naturalnych jednostkach bezwymiarowych $q = 1.0, m = 1.0, c = 1.0$. Utwórz skrypt `moje_lab004.py` w katalogu `004/`, aby rozwiązać poniższe 2 zadania.
 
-### Zadanie 1: Filtr prędkości Wiena — wiązka nieugięta oraz niezależność od masy i ładunku
+### Zadanie 1: Kowariantność relatywistyczna dla trzech obserwatorów (pchnięcie poprzeczne, równoległe i ukośne 3D)
 
-Zamodeluj przemysłowy **selekcjoner prędkości Wiena** (*Wykład 009, Slajd 10*) o skrzyżowanych polach $\mathbf{E} = (0, 0.35, 0)$ oraz $\mathbf{B} = (0, 0, 1.0)$ ($c = 1.0$), którego teoretyczna prędkość przepuszczania wynosi $v_W = E_y / B_z = 0.35$.
+W układzie laboratoryjnym $S$ ładunek porusza się w **czystym polu magnetycznym** $\mathbf{E}_S = (0, 0, 0)$, $\mathbf{B}_S = (0, 0, 1)$, startując z $\mathbf{r}_0 = (0, 0, 0)$ z prędkością $\mathbf{v}_0 = (0, 0.5, 0.2)$ do chwili `t_max = 20.0` (`n_eval = 1200`).
 
 **Szczegółowa instrukcja krok po kroku:**
-1. Zaimportuj funkcję `integrate_crossed_fields_scipy` z pliku `crossed_fields_scipy.py`.
-2. **Część A — Dyspersja prędkościowa:** Dla jonu odniesienia ($q = 1.0, m = 1.0$) wykonaj pętlę po 5 prędkościach początkowych wystrzelonych poziomo z początku układu (`r0 = [0, 0, 0]`, `v0 = [speed, 0, 0]`):
-   `speeds = [0.20, 0.28, 0.35, 0.42, 0.50]`
-   Zcałkuj każdą trajektorię do czasu `t_max = 26.0` (`n_eval = 1500`).
-3. **Część B — Niezależność warunku rezonansowego od znaku ładunku i masy przy $v_0 = v_W = 0.35$:** Przeprowadź dwie dodatkowe symulacje dokładnie dla prędkości Wiena `v0 = [0.35, 0.0, 0.0]`:
-   * **Elektron / jon ujemny** (`q = -1.0, m = 1.0`),
-   * **Ciężki jon dodatni** (`q = +1.0, m = 5.0`).
-4. Wypisz w konsoli `np.max(np.abs(res["r"][:, 1]))` dla wszystkich trzech wiązek o prędkości $v_0 = 0.35$, potwierdzając brak odchylenia poprzecznego z dokładnością maszynową (`< 1e-12`).
-5. **Wizualizacja (`Matplotlib`):** Sporządź dwupanelowy wykres (`problem1_wien_filter.png`):
-   * **Panel lewy:** Tory $(x(t), y(t))$ dla 5 prędkości z Części A w zakresie $x \in [0, 10]$ wraz z narysowaną przesłoną kolimatora w $x = 8.0$ posiadającą szczelinę przepuszczającą $y \in [-0.08, +0.08]$, pokazującą, że przez szczelinę przechodzi wyłącznie wiązka $v_0 = 0.35$.
-   * **Panel prawy:** Wykres $y(t)$ od czasu $t$ dla trzech cząstek o prędkości $v_0 = 0.35$ ($(q=+1, m=1)$, $(q=-1, m=1)$, $(q=+1, m=5)$) zestawiony z ciężkim jonem poza rezonansem (`v0 = [0.42, 0, 0], q = 1, m = 5`).
+1. Zaimportuj `compare_in_observer_frame` z pliku `relativistic_em_scipy.py`.
+2. Zdefiniuj parametry laboratoryjne oraz trzech ruchomych obserwatorów:
+   ```python
+   E_S, B_S = [0.0, 0.0, 0.0], [0.0, 0.0, 1.0]
+   r0, v0, t_max = [0.0, 0.0, 0.0], [0.0, 0.5, 0.2], 20.0
+   observers = [
+       ("Poprzeczny (0.4, 0, 0)", [0.4, 0.0, 0.0]),
+       ("Rownolegly (0, 0, 0.6)", [0.0, 0.0, 0.6]),
+       ("Ukosny (0.4, 0.3, 0.3)", [0.4, 0.3, 0.3]),
+   ]
+   ```
+3. Dla każdego obserwatora wywołaj `cmp = compare_in_observer_frame(r0, v0, E_S, B_S, beta, t_max=t_max, n_eval=1200)` i wypisz przejrzystą tabelę obejmującą:
+   * Moduły przetransformowanych pól $\|\mathbf{E}'\|$, $\|\mathbf{B}'\|$,
+   * Błędy niezmienników $|I_1' - I_1|$ oraz $|I_2' - I_2|$,
+   * Błąd kowariantności trajektorii `cmp["max_pos_diff"]` (*rozwiąż w $S$ i przetransformuj* vs. *przetransformuj pola i warunki początkowe, rozwiąż w $S'$*),
+   * Błąd niezmienniczości czasu własnego `cmp["max_tau_diff"]` oraz czasy końcowe `t_end_S`, `t_end_Sp` i `tau_end`.
+4. **Wizualizacja (`Matplotlib`):** Sporządź wykres 2x2 (`problem1_observer_equivalence.png`):
+   * **Lewy górny:** Trajektoria w układzie $S$ w rzucie $(x, y)$ (czysty okrąg w polu magnetycznym).
+   * **Prawy górny i lewy dolny:** Trajektorie $(x', y')$ w układach obserwatorów **poprzecznego** i **ukośnego 3D**, nakładając `cmp["r_p_boost"]` (linia ciągła) oraz `cmp["sol_Sp"]["r"]` (linia przerywana).
+   * **Prawy dolny:** Czas współrzędnościowy $t(\tau)$ (układ $S$) oraz $t'(\tau)$ (wszyscy trzej obserwatorzy) w funkcji niezmienniczego czasu własnego $\tau$, pokazując, że wszyscy zgadzają się co do $\tau_{\text{end}}$, choć mierzą różne czasy współrzędnościowe!
+5. **Kontrola poprawności wyników:**
+   * Wszystkie trzy pchnięcia zachowują $I_1 = 1.0, I_2 = 0.0$ z dokładnością `< 1e-14`, błąd kowariantności `max_pos_diff < 1e-8`, a czas własny $\tau_{\text{end}} = 16.8523$ jest identyczny we wszystkich układach.
+   * Pola i końcowe czasy obserwatorów:
+     * Poprzeczny `[0.4, 0, 0]`: $\|\mathbf{E}'\| = 0.4364,\; \|\mathbf{B}'\| = 1.0911,\; t'_{\text{end}} = 21.456$,
+     * Równoległy `[0, 0, 0.6]`: $\|\mathbf{E}'\| = 0.0000,\; \|\mathbf{B}'\| = 1.0000,\; t'_{\text{end}} = 22.000$,
+     * Ukośny `[0.4, 0.3, 0.3]`: $\|\mathbf{E}'\| = 0.6155,\; \|\mathbf{B}'\| = 1.1742,\; t'_{\text{end}} = 22.928$.
 
 ---
 
-### Zadanie 2: Transformacja cykloidy laboratoryjnej w dokładny okrąg w układzie poruszającym się $S'$
+### Zadanie 2: Ogólne pola nieortogonalne ($\mathbf{E}\cdot\mathbf{B} \neq 0$) — transformacja do układu pól równoległych ($\mathbf{E}^* \parallel \mathbf{B}^*$)
 
-Zweryfikuj numerycznie **Wykład 009, Slajd 10**: cząstka startująca ze spoczynku w skrzyżowanych polach dla $E_y < cB_z$ porusza się po idealnym okręgu po przetransformowaniu jej linii świata do układu $S'$ pędzącego z prędkością $\beta = E_y / (cB_z)$!
+Rozważ ogólne jednorodne pole EM, w którym wektory $\mathbf{E}$ i $\mathbf{B}$ nie są ani prostopadłe, ani równoległe:
+$$\mathbf{E}_S = (0.0, 0.4, 0.3), \qquad \mathbf{B}_S = (0.0, 0.0, 1.0), \qquad \mathbf{r}_0 = (0, 0, 0), \qquad \mathbf{v}_0 = (0.0, 0.3, 0.0), \qquad t_{\max} = 14.0.$$
+Ponieważ $I_2 = c\,\mathbf{E}\cdot\mathbf{B} = 0.30 \neq 0$, **żaden** obserwator nie może wyzerować $\mathbf{E}'$ ani $\mathbf{B}'$ — najprostszym możliwym układem jest **układ pól równoległych $S^*$**, gdzie $\mathbf{E}^* \parallel \mathbf{B}^*$.
 
 **Szczegółowa instrukcja krok po kroku:**
-1. Zaimportuj `integrate_crossed_fields_scipy` oraz `lorentz_boost_trajectory_x` z pliku `crossed_fields_scipy.py`.
-2. Ustaw `q = 1.0, m = 1.0, c = 1.0, Ey = 0.6, Bz = 1.0` i oblicz ruch cząstki startującej **ze spoczynku z początku układu** (`r0 = [0, 0, 0], v0 = [0, 0, 0]`) do czasu `t_max = 35.0`, `n_eval = 3000`.
-3. Wyznacz parametry pchnięcia Lorentza z Wykładu 009, Slajd 10:
-   * `beta = Ey / (c * Bz)` (`= 0.6`),
-   * `gamma_B = 1.0 / np.sqrt(1.0 - beta**2)` (`= 1.25`),
-   * Pole magnetyczne w układzie $S'$: `Bz_prime = Bz / gamma_B` (`= 0.8`, przy czym `Ey_prime = 0.0`).
-4. Przetransformuj linię świata `(res["t"], res["r"])` do układu $S'$ jednym wywołaniem:
-   ```python
-   t_prime, r_prime = lorentz_boost_trajectory_x(res["t"], res["r"], beta=beta, c=c)
-   ```
-5. **Kontrola analityczna promienia okręgu w $S'$:**
-   * Ponieważ w układzie $S$ cząstka startuje ze spoczynku, w układzie $S'$ jej prędkość początkowa wynosi $\mathbf{v}'(0) = (-\beta c, 0, 0)$ z czynnikiem Lorentza $\gamma' = \gamma_B = 1.25$, a początkowa siła magnetyczna $q\,\mathbf{v}'(0)\times\mathbf{B}' = +q\beta c B_z'\,\hat{\mathbf{y}}$ zakrzywia tor wokół środka $(0, R')$ o relatywistycznym promieniu Larmora:
-     $$R' = \frac{\gamma_B m \beta c}{|q| B_z'} = \frac{\gamma_B^2 m \beta c}{|q| B_z}.$$
-   * Dla $\beta = 0.6, \gamma_B = 1.25$ oblicz `R_theory = gamma_B**2 * m * beta * c / (abs(q) * Bz)` i sprawdź, że `R_theory == 0.9375`, a maksymalne wychylenie poprzeczne w układzie laboratoryjnym wynosi dokładnie `2 * R_theory == 1.875`!
-   * Oblicz maksymalne odchylenie numerycznych punktów od tego okręgu:
-     `circle_err = np.max(np.abs(np.hypot(r_prime[:, 0], r_prime[:, 1] - R_theory) - R_theory))`
-     i wypisz je w konsoli (kontrola poprawności: `circle_err < 1e-9`!).
-6. **Wizualizacja (`Matplotlib`):** Sporządź dwupanelowy wykres (`problem2_lorentz_boost_circle.png`):
-   * **Panel lewy:** Cykloida laboratoryjna $(x(t), y(t))$ w układzie $S$ z poziomą linią przerywaną na wysokości $y_{\max} = 2R' = 1.875$.
-   * **Panel prawy:** Przetransformowana trajektoria $(x'(t'), y'(t'))$ w układzie $S'$ (`ax.set_aspect("equal")`) nałożona na przerywany okrąg analityczny o promieniu $R' = 0.9375$ i środku $(0, 0.9375)$.
+1. **Weryfikacja symboliczna (`SymPy`):**
+   * Zdefiniuj dodatni symbol `beta` i rozwiąż równanie kwadratowe $\frac{\beta}{1 + \beta^2} = \kappa$, gdzie $\kappa = \frac{\|\mathbf{E}_S \times \mathbf{B}_S\|}{E_S^2 + B_S^2} = \frac{0.4}{0.4^2 + 0.3^2 + 1.0^2} = 0.32$, wybierając pierwiastek fizyczny $0 < \beta^* < 1$.
+   * Sprawdź, że rozwiązanie `SymPy` zgadza się z funkcją `parallel_frame_boost(E_S, B_S)` z `field_tensor_and_lorentz_boost.py`.
+2. **Weryfikacja numeryczna (`SciPy`):**
+   * Zaimportuj `boost_em_fields`, `field_invariants`, `parallel_frame_boost` z `field_tensor_and_lorentz_boost.py` oraz `compare_in_observer_frame` z `relativistic_em_scipy.py`.
+   * Wyznacz `beta_star = parallel_frame_boost(E_S, B_S)`, `E_star, B_star = boost_em_fields(E_S, B_S, beta_star)` i wypisz $\|\mathbf{E}^* \times \mathbf{B}^*\|$ oraz wartości $(I_1, I_2)$ w $S$ i $S^*$.
+   * Wywołaj `cmp = compare_in_observer_frame(r0, v0, E_S, B_S, beta_star, t_max=14.0, n_eval=1200)` i wypisz `cmp["max_pos_diff"]`, `cmp["max_tau_diff"]` oraz końcowe czynniki Lorentza $\gamma_S, \gamma_{S^*}$.
+3. **Rzutowanie na oś wspólnego kierunku pól $\hat{\mathbf{e}}_\parallel = \mathbf{B}^* / \|\mathbf{B}^*\|$:**
+   * Zdefiniuj bazę ortonormalną w $S^*$: $\hat{\mathbf{e}}_\parallel = \mathbf{B}^* / \|\mathbf{B}^*\|$, $\hat{\mathbf{e}}_1 = (1, 0, 0)$ oraz $\hat{\mathbf{e}}_2 = \hat{\mathbf{e}}_\parallel \times \hat{\mathbf{e}}_1$.
+   * Wyznacz współrzędną podłużną $s_\parallel = \mathbf{r}^* \cdot \hat{\mathbf{e}}_\parallel$ oraz poprzeczne $(u_1, u_2) = (\mathbf{r}^* \cdot \hat{\mathbf{e}}_1,\; \mathbf{r}^* \cdot \hat{\mathbf{e}}_2)$.
+4. **Wizualizacja (`Matplotlib`):** Sporządź wykres dwupanelowy (`problem2_parallel_field_frame.png`):
+   * **Panel lewy:** Złożona trajektoria w układzie $S$ (`x` vs `y`) zestawiona z czystym kołowym rzutem poprzecznym $(u_1, u_2)$ w układzie $S^*$ (nakładając trajektorię przetransformowaną z $S$ i obliczoną bezpośrednio w $S^*$!).
+   * **Panel prawy:** Współrzędna podłużna $s_\parallel(\tau)$ oraz czynnik Lorentza $\gamma^*(\tau)$ w funkcji czasu własnego $\tau$, ilustrujące czyste hiperboliczne przyspieszanie wzdłuż $\mathbf{E}^* \parallel \mathbf{B}^*$ rozdzielone od krążenia w płaszczyźnie $(u_1, u_2)$!
+5. **Kontrola poprawności wyników:**
+   * $\boldsymbol{\beta}^* = (0.361914, 0, 0)$, $\|\mathbf{E}^*\| = 0.324398$, $\|\mathbf{B}^*\| = 0.924789$, $\|\mathbf{E}^* \times \mathbf{B}^*\| < 10^{-15}$.
+   * Niezmienniki zachowane: $I_1 = 0.750000$, $I_2 = 0.300000$; błąd kowariantności `max_pos_diff < 1e-9`; $t_{\text{end}, S^*} = 12.945$ przy niezmienniczym $\tau_{\text{end}} = 6.1733$.

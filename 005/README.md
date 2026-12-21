@@ -1,19 +1,16 @@
-# Laboratory Class 005 — Charged Particle in Crossed E and B Fields II: Compiled C Relativistic Boris Pusher, Confinement Breakdown & $\nabla B$ Drift (`gcc` + `ctypes`)
+# Laboratory Class 005 — Relativistic Particle in Electromagnetic Fields II: Compiled C Covariant Proper-Time & Boris Pushers (`gcc` + `ctypes`)
 
 Wersja po polsku dostępna w pliku [`READMEpl.md`](./READMEpl.md).
 
 ---
 
-## 1. Goals of the Class & Industrial Motivation
+## 1. Goals of the Class & Computational Motivation
 
-In Meeting 004 we proved symbolically (`SymPy`) and verified in `SciPy` how crossed fields ($\mathbf{E} \perp \mathbf{B}$) split into bounded magnetic $\mathbf{E}\times\mathbf{B}$ drift ($E < cB$) and unbounded electric runaway ($E > cB$, **Lecture 009, Slide 10**).
+In Meeting `004`, we transformed fields and world-lines in `SciPy` using **coordinate time $t$**, where every observer $S'$ had a different non-uniform timestamp grid $t'_k = \gamma(t_k - \boldsymbol{\beta}\cdot\mathbf{r}_k/c)$.
 
-In real industrial R&D, engineers simulate millions of relativistic steps across wide field scans and spatially non-uniform magnetic channels:
-* **Space Propulsion & Fusion (Particle-in-Cell Codes):** Industrial simulators (`WarpX`, `OSIRIS`, Hall-thruster digital twins) never use standard RK4 for long magnetic confinement because non-symplectic RK4 artificially damps cyclotron orbits. Instead, they use a compiled C/C++ **Relativistic Boris Pusher** (1970), which preserves phase-space volume (Liouville's theorem, **Lecture 003 Slide 15**). Boris is *not* symplectic, so a bounded energy error is not guaranteed in arbitrary fields; in the fields of this class (uniform $\mathbf{E}$, $B_z(y)$) its energy error does not drift, and for $\mathbf{E} = 0$ it vanishes up to round-off.
-* **High-Voltage Magnetic Insulation & Magnetrons:** Designing magnetron anodes and pulsed-power vacuum transmission lines requires mapping the exact magnetic-insulation breakdown threshold $y_{\max}(E/cB)$ where electrons bridge the electrode gap.
-* **Plasma Current Generation ($\mathbf{E}\times\mathbf{B}$ vs. $\nabla B$ Drift):** Understanding why uniform $\mathbf{E}\times\mathbf{B}$ moves ions and electrons together, whereas a magnetic gradient $\nabla B$ separates $+q$ and $-q$ into opposite directions, explains ring currents in Earth's Van Allen radiation belts (satellite electronics shielding) and curved magnetron racetracks.
-
-In **Meeting 005** (`005/`), you will benchmark the compiled C Relativistic Boris library (`60x–140x` faster than `SciPy`) and solve **2 explicit problems**.
+In **Meeting `005`**, we compile a fast shared C library (`solver/lorentz_pusher.c` $\to$ `liblorentz_pusher.so`, **50x–500x faster** than `SciPy`) that solves two major computational challenges in relativistic electrodynamics:
+1. **Manifestly Covariant Proper-Time Integration ($d/d\tau$):** Integrating $dx^\mu/d\tau = u^\mu$ and $du^\mu/d\tau = \frac{q}{m} F^\mu{}_\alpha u^\alpha$ directly in invariant proper time $\tau$ gives **every relativistic observer the exact same grid $\tau_k$** — allowing zero-interpolation 4-vector comparison $\Lambda x_S(\tau_k) = x_{S'}(\tau_k)$ and smooth integration into extreme $E > cB$ hyperbolic runaway regimes where $t(\tau)$ grows exponentially.
+2. **Volume-Preserving Relativistic Boris Pushing (1970):** Used in industrial Particle-in-Cell codes (`WarpX`, `OSIRIS`) for ultra-relativistic beams ($\gamma \gg 1$), Boris preserves phase-space volume (Liouville's theorem, **Lecture 003 Slide 15**) via an exact orthogonal 3D magnetic rotation. Boris is *not* symplectic, so a bounded energy error is not guaranteed in arbitrary fields; in uniform fields its energy error does not drift, and for $\mathbf{E} = \mathbf{0}$ it vanishes up to round-off — completely eliminating RK4's artificial gyroradius damping!
 
 ---
 
@@ -21,101 +18,112 @@ In **Meeting 005** (`005/`), you will benchmark the compiled C Relativistic Bori
 
 | File | Purpose |
 | :--- | :--- |
-| [`solver/lorentz_pusher.c`](./solver/lorentz_pusher.c) | Compiled C shared library implementing 3D relativistic `integrate_lorentz_rk4`, time-symmetric volume-preserving `integrate_lorentz_boris`, and ensemble `batch_drift_boris`, supporting magnetic gradient $B_z(y) = B_0(1 + \alpha_{\text{grad}} y)$. |
-| [`lorentz_c_benchmark.py`](./lorentz_c_benchmark.py) | Compiles `lorentz_pusher.c` via `../002/ccompiler.py`, exposes the ready-to-use wrapper `simulate_lorentz_c(...)`, benchmarks `SciPy` vs. C `RK4` & `Boris`, and saves `lorentz_boris_benchmark.png`. |
+| [`solver/lorentz_pusher.c`](./solver/lorentz_pusher.c) | Compiled C shared library implementing coordinate-time `integrate_lorentz_rk4` and `integrate_lorentz_boris` (both tracking proper time $\tau$), manifestly covariant `integrate_covariant_tau_rk4` (8D 4-vector state $(x^\mu, u^\mu)$ in proper time $\tau$), and fast C 4-vector booster `boost_worldline_4vec_c`. |
+| [`relativistic_observers_c.py`](./relativistic_observers_c.py) | Compiles `lorentz_pusher.c` via `../002/ccompiler.py`, exposes plain-`NumPy` wrappers `simulate_lorentz_c`, `simulate_covariant_tau_c`, and `boost_4vec_trajectory_c`, benchmarks `SciPy` vs. compiled `C`, and saves `relativistic_c_benchmark.png`. |
 
 ---
 
 ## 3. Step-by-Step First Run & C Wrapper Cheat Sheet
 
-### Step 1 — Run the Benchmark Script
+Run the starter benchmark inside `005/` first:
 ```bash
 cd 005
-python3 lorentz_c_benchmark.py --no-show
+python3 relativistic_observers_c.py --no-show
 ```
 Expected console sanity check:
 * `liblorentz_pusher.so` compiles cleanly with `gcc -O3 -Wall -Wextra -pedantic -shared -fPIC -lm`,
-* `Compiled C Relativistic Boris` runs **60x–140x faster** than `SciPy solve_ivp (DOP853)` with `Max position diff < 1e-4`,
-* Saves 3-panel plot `lorentz_boris_benchmark.png` showing 3D helical drift, bounded Boris energy vs. drifting RK4 energy at $\Delta t = 0.25$, and 24-particle universal drift.
+* `C Boris (8000 steps)` runs **50x–500x faster** than `SciPy DOP853` with `Max |r_Boris - r_SciPy| ~ 3.5e-5`,
+* `4-vector covariance error ~ 3e-12` on the identical proper-time grid and `Mass-shell |u_mu u^mu - c^2| ~ 2e-13`,
+* Saves 3-panel plot `relativistic_c_benchmark.png`.
 
-### Step 2 — Calling the Compiled C Solver in One Line
-[`lorentz_c_benchmark.py`](./lorentz_c_benchmark.py) provides `simulate_lorentz_c(...)`, which automatically converts initial 3D velocity `v0` ($|\mathbf{v}_0| < c$) into relativistic momentum $\mathbf{p}_0 = \gamma_0 m\mathbf{v}_0$ and allocates all contiguous `float64` `ctypes` buffers for you:
+### Plain-`NumPy` C Wrapper Cheat Sheet
 ```python
-from lorentz_c_benchmark import load_lorentz_c_library, simulate_lorentz_c
+from relativistic_observers_c import (
+    load_lorentz_c_library,
+    simulate_lorentz_c,
+    simulate_covariant_tau_c,
+    boost_4vec_trajectory_c,
+)
 
 lib = load_lorentz_c_library()
-res = simulate_lorentz_c(
-    lib,
-    r0=[0.0, 0.0, 0.0],
-    v0=[0.0, 0.4, 0.0],          # 3D velocity (must satisfy |v0| < c)
-    E_vec=[0.0, 0.25, 0.0],
-    B_vec=[0.0, 0.0, 1.0],
-    dt=0.01,
-    n_steps=20000,
-    q=1.0, m=1.0, c=1.0,
-    grad_B=0.0,                  # B_z(y) = B0 * (1 + grad_B * y)
-    method="boris",              # "boris" (volume-preserving) or "rk4"
-)
-# Returned dictionary keys: res["t"], res["r"] (shape N+1 x 3), res["v"], res["p"], res["gamma"]
+
+# 1. Coordinate-time pusher ("boris" or "rk4") -> keys: t, r, v, p, gamma, tau
+res_t = simulate_lorentz_c(lib, r0, v0, E_vec, B_vec, dt=0.01, n_steps=10000, method="boris")
+
+# 2. Manifestly covariant proper-time RK4 -> keys: tau, state8, x4, u4, t, r, v, gamma, u_norm_sq
+res_tau = simulate_covariant_tau_c(lib, r0, v0, E_vec, B_vec, dtau=0.005, n_steps=4000)
+
+# 3. Fast C Lorentz boost of all (x^mu, u^mu) snapshots -> shape (n_steps + 1, 8)
+boosted_8 = boost_4vec_trajectory_c(lib, res_tau["state8"], beta_vec)
 ```
 
 ---
 
-## 4. How the Relativistic Boris Algorithm Preserves Phase-Space Volume
+## 4. Theoretical Formulation: Covariant Proper-Time vs. Boris Splitting
 
-Inside [`solver/lorentz_pusher.c`](./solver/lorentz_pusher.c), `integrate_lorentz_boris` advances $(\mathbf{r}^n, \mathbf{p}^n) \to (\mathbf{r}^{n+1}, \mathbf{p}^{n+1})$ via a time-symmetric Strang splitting:
-1. **Half position drift:** $\mathbf{r}^{n+1/2} = \mathbf{r}^n + \frac{\Delta t}{2}\frac{\mathbf{p}^n}{m\gamma(\mathbf{p}^n)}$.
-2. **Half electric kick:** $\mathbf{p}^- = \mathbf{p}^n + \frac{q\Delta t}{2}\mathbf{E}$.
-3. **Norm-preserving magnetic rotation at $\mathbf{B}(\mathbf{r}^{n+1/2})$:** With $\gamma^- = \sqrt{1 + |\mathbf{p}^-|^2/(mc)^2}$ and $\mathbf{t} = \frac{q\Delta t}{2m\gamma^-}\mathbf{B}$, $\mathbf{s} = \frac{2\mathbf{t}}{1 + |\mathbf{t}|^2}$:
-   $$\mathbf{p}' = \mathbf{p}^- + \mathbf{p}^- \times \mathbf{t}, \qquad \mathbf{p}^+ = \mathbf{p}^- + \mathbf{p}' \times \mathbf{s}.$$
-   Because this Cayley transform is an **exact orthogonal 3D rotation**, $|\mathbf{p}^+| = |\mathbf{p}^-|$ holds to machine precision for *any* $\Delta t$, preventing artificial magnetic heating or damping! The rotation angle is $2\arctan|\mathbf{t}|$ instead of the exact gyration angle $\Omega\Delta t = 2|\mathbf{t}|$, so the gyration phase lags slightly (error $\propto \Delta t^3$ per step).
-4. **Second half electric kick & half position drift:** $\mathbf{p}^{n+1} = \mathbf{p}^+ + \frac{q\Delta t}{2}\mathbf{E}$, followed by $\mathbf{r}^{n+1} = \mathbf{r}^{n+1/2} + \frac{\Delta t}{2}\frac{\mathbf{p}^{n+1}}{m\gamma(\mathbf{p}^{n+1})}$.
+### A. Manifestly Covariant 4-Vector ODE in Proper Time $\tau$
+With $\eta_{\mu\nu} = \mathrm{diag}(+1, -1, -1, -1)$ and mixed field tensor $F^\mu{}_\alpha = F^{\mu\nu}\eta_{\nu\alpha}$:
+$$\frac{dx^\mu}{d\tau} = u^\mu, \qquad \frac{du^\mu}{d\tau} = \frac{q}{m} F^\mu{}_\alpha u^\alpha = \frac{q}{m}\begin{pmatrix} \mathbf{E}\cdot\mathbf{u}/c \\ u^0 \mathbf{E}/c + \mathbf{u}\times\mathbf{B} \end{pmatrix}.$$
+Antisymmetry of $F_{\mu\nu}$ guarantees $\frac{d}{d\tau}(u_\mu u^\mu) = 0$, preserving the mass-shell invariant $u_\mu u^\mu = (u^0)^2 - |\mathbf{u}|^2 = c^2$ and making the proper acceleration magnitude $\alpha(\tau) = \sqrt{-a_\mu a^\mu} = \sqrt{|\mathbf{a}|^2 - (a^0)^2}$ (where $a^\mu = du^\mu/d\tau$) identical for all observers!
+
+### B. Relativistic Boris Magnetic Rotation
+In `integrate_lorentz_boris`, each step splits drift $\to$ half $\mathbf{E}$ kick $\to$ exact 3D magnetic rotation ($\mathbf{p}' = \mathbf{p}^- + \mathbf{p}^-\times\mathbf{t}$, $\mathbf{p}^+ = \mathbf{p}^- + \mathbf{p}'\times\mathbf{s}$ with $\mathbf{t} = \frac{q\Delta t}{2m\gamma^-}\mathbf{B}$, $\mathbf{s} = \frac{2\mathbf{t}}{1+|\mathbf{t}|^2}$) $\to$ half $\mathbf{E}$ kick $\to$ drift. Because $|\mathbf{p}^+| = |\mathbf{p}^-|$ holds to machine precision for any $\Delta t$, pure-magnetic gyration ($\mathbf{E} = \mathbf{0}$) conserves $\gamma$ to machine round-off (with a phase rotation angle $2\arctan|\mathbf{t}|$ instead of $2|\mathbf{t}|$).
 
 ---
 
 ## 5. Problems for Students (2 Problems)
 
-Work in dimensionless units $m = 1, c = 1, B_0 = 1$. Create `my_lab005.py` inside `005/` to solve the **2 problems** below.
+Work in dimensionless units $q = 1.0, m = 1.0, c = 1.0$. Create `my_lab005.py` inside `005/` to solve both problems below.
 
-### Problem 1: Magnetic Confinement Breakdown Across the $E_y / (cB_z) = 1$ Threshold
+### Problem 1: Multi-Observer Boost Sweep on a Shared Proper-Time Grid
 
-In a magnetron or magnetically insulated diode of anode-cathode gap $d$, electrons emitted from rest at the cathode ($y = 0$) are prevented from reaching the anode ($y = d$) only if their peak cycloid height $y_{\max}$ stays below $d$.
+Simulate a particle starting from rest ($\mathbf{r}_0 = \mathbf{0}, \mathbf{v}_0 = \mathbf{0}$) in crossed fields $\mathbf{E}_S = (0, 0.4, 0)$, $\mathbf{B}_S = (0, 0, 1.0)$ across **9 relativistic observers** moving along $x$: $\beta_x \in \{-0.6, -0.4, -0.2, 0.0, 0.2, 0.4, 0.6, 0.7, 0.8\}$.
 
 **Step-by-step instructions:**
-1. **Quick symbolic formula (`SymPy`):**
-   * Recall from Class 004 Problem 2 that for $\eta = E_y / (cB_z) < 1$, boosting to $S'$ ($\beta = \eta$, $\gamma_B = 1/\sqrt{1-\eta^2}$) turns the cycloid from rest into a circle of radius $R' = \frac{\gamma_B^2 m c \eta}{|q| B_z}$, and transverse coordinate $y' = y$ is unchanged by an $x$-boost.
-   * Use `SymPy` in 3 lines to simplify $y_{\max}(\eta) = 2R'$ and print the exact analytical formula:
-     $$y_{\max}(\eta) = \frac{2mc}{|q|B_z}\frac{\eta}{1 - \eta^2} \qquad (\eta < 1),$$
-     which diverges as $\eta \to 1^-$!
-2. **Fast parameter scan in compiled C:**
-   * Import `load_lorentz_c_library` and `simulate_lorentz_c` from `lorentz_c_benchmark.py`.
-   * Scan 28 dimensionless field ratios `eta_vals = np.linspace(0.08, 1.35, 28)` with `r0 = [0, 0, 0]`, `v0 = [0, 0, 0]`, `E_vec = [0, eta, 0]`, `B_vec = [0, 0, 1.0]`, `dt = 0.02`, `n_steps = 12000` ($t_{\max} = 240$, taking `< 40 ms` total in C!).
-   * For each `eta`, record:
-     * Average $x$-drift velocity `avg_vx = res["r"][-1, 0] / res["t"][-1]`,
-     * Maximum transverse excursion `y_max = np.max(res["r"][:, 1])`.
-3. **Visualization (`Matplotlib`):** Create a 2-panel figure (`problem1_confinement_breakdown.png`) with vertical dashed line at the light-like threshold $\eta = 1.0$:
-   * **Left panel:** Numerical $\langle v_x \rangle / c$ vs. $\eta$ overlaid on the linear drift law $\langle v_x \rangle / c = \eta$ for $\eta < 1$ (showing linear agreement up to $\eta = 1$, followed by bending below $1$ when $\eta > 1$ because $v_y \to c$ steals speed budget under $v_x^2 + v_y^2 < c^2$!).
-   * **Right panel:** `plt.semilogy` of numerical $y_{\max}(\eta)$ vs. $\eta$, overlaid on the exact analytical curve $2\eta / (1 - \eta^2)$ for $\eta < 0.98$.
-4. **Sanity check:** At $\eta = 0.6$, numerical $y_{\max}$ should match `2 * 0.6 / (1 - 0.36) = 1.8750` to `< 1e-3`!
+1. Import `boost_em_fields`, `boost_velocity` from `../004/field_tensor_and_lorentz_boost.py` (via `sys.path.insert(0, "../004")`) and `load_lorentz_c_library`, `simulate_covariant_tau_c`, `boost_4vec_trajectory_c` from `relativistic_observers_c.py`.
+2. Compute the exact invariant proper-time cyclotron period $\tau_{\text{cyc}} = \frac{2\pi}{\sqrt{B_S^2 - E_S^2}} = \frac{2\pi}{\sqrt{0.84}} \approx 6.855517$, and set an exact submultiple step size so 1 full orbit equals 1000 steps:
+   ```python
+   E_S, B_S = [0.0, 0.4, 0.0], [0.0, 0.0, 1.0]
+   r0, v0 = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+   B_star = np.sqrt(1.0 - 0.4**2)
+   tau_cyc = 2.0 * np.pi / B_star
+   n_per_orbit = 1000
+   dtau = tau_cyc / n_per_orbit
+   n_steps = 3 * n_per_orbit
+   ```
+3. Run `res_S = simulate_covariant_tau_c(lib, r0, v0, E_S, B_S, dtau=dtau, n_steps=n_steps)` once in lab frame $S$.
+4. Loop over `beta_vals = [-0.6, -0.4, -0.2, 0.0, 0.2, 0.4, 0.6, 0.7, 0.8]`. For each `bx`:
+   * Boost fields & initial velocity: `E_p, B_p = boost_em_fields(E_S, B_S, [bx, 0, 0])`, `v0_p = boost_velocity(v0, [bx, 0, 0])`.
+   * Run directly in $S'$: `res_p = simulate_covariant_tau_c(lib, r0, v0_p, E_p, B_p, dtau=dtau, n_steps=n_steps)`.
+   * Boost the lab world-line in C: `boosted_8 = boost_4vec_trajectory_c(lib, res_S["state8"], [bx, 0, 0])`.
+   * Record: (a) 4-position covariance error `np.max(np.linalg.norm(boosted_8[:, 0:4] - res_p["x4"], axis=1))`, (b) mass-shell error `np.max(np.abs(res_p["u_norm_sq"] - 1.0))`, (c) coordinate cyclotron period $T'(\beta_x) = t'(\tau_{\text{cyc}}) - t'(0)$ (`res_p["t"][n_per_orbit]`), and (d) peak Lorentz factor $\gamma'_{\max}(\beta_x) = \max_\tau \gamma'(\tau)$.
+5. Compare your numerical $T'(\beta_x)$ against the exact relativistic time-dilation formula relative to the drift frame ($\beta_d = 0.4$, $\gamma_d = 1/\sqrt{1-\beta_d^2}$):
+   $$T'_{\text{exact}}(\beta_x) = \gamma(\beta_x)\,\gamma_d(1 - \beta_d\beta_x)\,\frac{2\pi}{1 - \beta_d^2}.$$
+6. **Visualization (`Matplotlib`) & sanity check:** Build a 2-panel figure (`problem1_multi_observer_sweep.png`):
+   * **Left panel:** Observer trajectories $(x', y')$ for 5 representative observers $\beta_x \in \{-0.4, 0.0, 0.4, 0.6, 0.8\}$, showing backward-drifting cycloids collapsing into an exact pure circle at $\beta_x = 0.4$ and turning into forward-drifting cycloids for $\beta_x > 0.4$.
+   * **Right panel:** Coordinate period $T'(\beta_x)$ (markers vs. analytical curve) and $\gamma'_{\max}(\beta_x)$ (secondary axis or inset) vs. $\beta_x$, highlighting the global minimum at $\beta_x = 0.4$.
+   * **Sanity check:** Across all 9 observers, covariance error `< 1e-11` and mass-shell error `< 1e-13`; at $\beta_x = 0.4$, $T'_{\min} = 7.4800$ and $\gamma'_{\max} = 1.0911$, rising to $T' = 12.6501$ ($\gamma'_{\max} = 2.440$) at $\beta_x = -0.6$ and $T' = 9.2495$ ($\gamma'_{\max} = 1.667$) at $\beta_x = +0.8$.
 
 ---
 
-### Problem 2: Charge-Blind $\mathbf{E}\times\mathbf{B}$ Drift vs. Charge-Separating $\nabla B$ Gradient Drift
+### Problem 2: Ultra-Relativistic Regimes — High-$\gamma$ Boris vs. RK4 Confinement & Hyperbolic Runaway $t(\tau)$ Dilation
 
-Compare how a **positive ion/positron** (`q = +1.0, m = 1.0`) and a **negative electron** (`q = -1.0, m = 1.0`) drift in a uniform crossed electric field versus a spatially non-uniform magnetic field $B_z(y) = B_0(1 + \alpha_{\text{grad}} y)$.
+Investigate two extreme relativistic regimes in compiled C:
 
-**Step-by-step instructions:**
-1. Set common launch conditions at the origin `r0 = [0.0, 0.0, 0.0]` with initial velocity purely along $+\hat{\mathbf{y}}$: `v0 = [0.0, 0.40, 0.0]`, `dt = 0.01`, `n_steps = 20000` ($t_{\max} = 200.0$), `B_vec = [0.0, 0.0, 1.0]`.
-2. Run **Case A — Pure $\mathbf{E}\times\mathbf{B}$ Drift (`E_vec = [0.0, 0.20, 0.0], grad_B = 0.0`):**
-   * Call `simulate_lorentz_c(..., q=+1.0, ...)` and `simulate_lorentz_c(..., q=-1.0, ...)`.
-   * Print `avg_vx = res["r"][-1, 0] / res["t"][-1]` for both charges.
-   * **Sanity check:** Both $+q$ and $-q$ drift in the **same $+x$ direction** with $\langle v_x \rangle \approx +0.200$ (opposite gyration sense, identical guiding-center translation $\implies$ zero net drift current in a neutral plasma!).
-3. Run **Case B — Pure $\nabla B$ Magnetic-Gradient Drift (`E_vec = [0.0, 0.0, 0.0], grad_B = 0.15`):**
-   * Call `simulate_lorentz_c(..., q=+1.0, E_vec=[0,0,0], grad_B=0.15)` and `simulate_lorentz_c(..., q=-1.0, E_vec=[0,0,0], grad_B=0.15)`.
-   * Print `avg_vx` for both charges and compare its magnitude against the first-order relativistic guiding-center estimate:
-     $$|v_{\nabla B}| \approx \frac{1}{2}\gamma_0 v_\perp R_L \frac{|\nabla B|}{B_0} = \frac{\gamma_0 m v_\perp^2 \alpha_{\text{grad}}}{2|q|B_0},$$
-     where $v_\perp = 0.40$, $\gamma_0 = 1/\sqrt{1 - 0.40^2} \approx 1.0911$, giving $|v_{\nabla B}| \approx 0.0131$.
-   * **Sanity check:** Because initial $v_y(0) > 0$ makes both $+q$ and $-q$ sweep through identical $y$-intervals symmetrically, $+q$ and $-q$ drift with **equal speed in opposite directions** ($x_+(t) = -x_-(t)$, with $\langle v_{x,+} \rangle \approx -0.013$ and $\langle v_{x,-} \rangle \approx +0.013$), separating positive and negative charges!
-4. **Visualization (`Matplotlib`):** Create a 2-panel figure (`problem2_ExB_vs_gradB_drift.png`):
-   * **Left panel:** $(x(t), y(t))$ trajectories over the first `t <= 45` for $+q$ (blue) and $-q$ (red) in Case A (Pure $\mathbf{E}\times\mathbf{B}$ — co-drifting along $+x$).
-   * **Right panel:** $(x(t), y(t))$ trajectories over the full `t <= 200` for $+q$ (blue) and $-q$ (red) in Case B (Pure $\nabla B$ — counter-drifting along $-x$ and $+x$).
+**Part A — Ultra-Relativistic Magnetic Confinement ($\gamma_0 = 10$):**
+1. Set $\mathbf{E} = (0, 0, 0)$, $\mathbf{B} = (0, 0, 1)$, $\gamma_0 = 10.0$, initial velocity `v0_ur = [np.sqrt(1.0 - 1.0/100.0), 0.0, 0.0]` ($|\mathbf{v}_0| \approx 0.99499\,c$, Larmor radius $R_L = \gamma_0 v_0 \approx 9.9499$).
+2. Integrate for `n_steps = 20000` at coarse step `dt = 2.5` ($t_{\text{end}} = 50\,000$, $\approx 796$ full orbits!) with BOTH `method="boris"` and `method="rk4"` via `simulate_lorentz_c`.
+3. Compute the relative energy error $|\gamma(t) - \gamma_0| / \gamma_0$ for both pushers and print the maximum error and final $\gamma$.
+
+**Part B — Hyperbolic Runaway ($E > cB$, $\mathbf{E}\cdot\mathbf{B} \neq 0$) Across Two Observers:**
+1. Set electric-dominated non-orthogonal fields $\mathbf{E}_S = (0.0, 0.6, 0.5)$, $\mathbf{B}_S = (0.0, 0.0, 0.4)$ ($I_1 = -0.45 < 0$, $I_2 = +0.20 \neq 0$), starting from rest at the origin.
+2. Integrate with `simulate_covariant_tau_c` up to $\tau_{\max} = 8.0$ (`dtau = 0.002, n_steps = 4000`) in lab frame $S$ AND in a moving observer frame $S'$ boosted along $z$ at $\boldsymbol{\beta} = (0, 0, 0.8)$ (after boosting $\mathbf{E}_S, \mathbf{B}_S, \mathbf{v}_0$).
+3. Verify 4-position covariance against `boost_4vec_trajectory_c`, and compute the invariant proper-acceleration magnitude $\alpha(\tau) = \sqrt{|\mathbf{a}|^2 - (a^0)^2}$ in BOTH frames using $a^0 = \mathbf{u}\cdot\mathbf{E}$, $\mathbf{a} = u^0\mathbf{E} + \mathbf{u}\times\mathbf{B}$ ($q = m = c = 1$).
+
+**Visualization (`Matplotlib`) & sanity check:**
+* Build a 2-panel figure (`problem2_ultrarelativistic_boris_and_tau.png`):
+  * **Left panel (Part A):** Semilogy plot of $|\gamma(t) - \gamma_0| / \gamma_0$ over $t \in [0, 50\,000]$, contrasting C Boris (flat at machine precision `~1e-15`) against C RK4 (drifting steadily to `2.2%` energy loss!).
+  * **Right panel (Part B):** Semilogy plot vs. proper time $\tau \in [0, 8]$ showing lab coordinate time $t_S(\tau)$, observer time $t_{S'}(\tau)$, and Lorentz factors $\gamma_S(\tau), \gamma_{S'}(\tau)$ exploding exponentially into the hundreds — alongside the invariant proper acceleration $\alpha(\tau)$ matching between $S$ and $S'$!
+* **Sanity check:**
+  * **Part A:** C Boris keeps `max |dgamma|/gamma0 < 1e-13` ($\gamma_{\text{final}} = 10.0000$), while C RK4 loses `2.22%` ($\gamma_{\text{final}} = 9.7777$).
+  * **Part B:** At $\tau = 8.0$, $t_S = 259.64$ ($\gamma_S = 188.70$) while $t_{S'} = 197.09$ ($\gamma_{S'} = 141.40$); 4-position covariance error `< 1e-11` and $\max|\alpha_S - \alpha_{S'}| < 10^{-10}$.
