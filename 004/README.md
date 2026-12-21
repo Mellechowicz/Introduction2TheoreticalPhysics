@@ -11,7 +11,7 @@ Meetings `004` and `005` apply our computational toolkit (`SymPy` + `SciPy` + co
 > **Why relativistic observer frames matter in physics & industry:**
 > * **Particle Accelerators & Synchrotron Light Sources (CERN LHC, XFEL, SOLARIS):** Beam-rest-frame optics transform lab magnetic undulators into near-plane-wave electromagnetic fields via $F'^{\mu\nu} = B^\mu{}_\alpha F^{\alpha\beta} (B^T)_\beta{}^\nu$, simplifying radiation and stability calculations.
 > * **Space Propulsion & Magnetospheres (Hall Thrusters, Solar Wind):** Boosting into the $\mathbf{E}\times\mathbf{B}$ drift frame eliminates $\mathbf{E}'$ (when $E < cB$ and $\mathbf{E}\cdot\mathbf{B} = 0$), turning complicated drifting cycloids into pure circular gyration.
-> * **Relativistic Astrophysics (Pulsar Magnetospheres & Jets):** When $\mathbf{E}\cdot\mathbf{B} \neq 0$, no observer sees purely electric or purely magnetic fields — boosting to the **parallel frame** ($\mathbf{E}^* \parallel \mathbf{B}^*$) decouples transverse gyration from longitudinal acceleration.
+> * **Relativistic Astrophysics (Pulsar Magnetospheres & Jets):** When $\mathbf{E}\cdot\mathbf{B} \neq 0$, no observer sees purely electric or purely magnetic fields — boosting to the **parallel frame** ($\mathbf{E}^{\star} \parallel \mathbf{B}^{\star}$) decouples transverse gyration from longitudinal acceleration.
 
 In **Meeting `004`**, you will prove field-tensor covariance symbolically in `SymPy`, verify trajectory equivalence across arbitrary 3D relativistic observers in `SciPy`, and solve **2 self-contained problems**. (In **Meeting `005`**, you will compile C coordinate-time and proper-time pushers for fast multi-observer sweeps and ultra-relativistic regimes.)
 
@@ -55,9 +55,9 @@ $$I_1 = \frac{c^2}{2} F_{\mu\nu} F^{\mu\nu} = c^2 B^2 - E^2, \qquad I_2 = -\frac
 ### B. Relativistic Equations of Motion & Parallel-Field Frame
 In any inertial frame, a particle of charge $q$ and rest mass $m$ obeys the covariant equation $m\,du^\mu/d\tau = q\,F^\mu{}_\alpha u^\alpha$, equivalent in coordinate time $t$ to:
 $$\frac{d\mathbf{r}}{dt} = \mathbf{v} = \frac{\mathbf{p}}{m\gamma}, \qquad \frac{d\mathbf{p}}{dt} = q(\mathbf{E} + \mathbf{v}\times\mathbf{B}), \qquad \frac{d\tau}{dt} = \frac{1}{\gamma}, \qquad \gamma = \sqrt{1 + \frac{|\mathbf{p}|^2}{(mc)^2}}.$$
-For any non-null field, boosting along $\mathbf{E}\times\mathbf{B}$ with speed $\beta^* \in [0, 1)$ satisfying
-$$\frac{\beta^*}{1 + (\beta^*)^2} = \frac{\|\mathbf{E}\times c\mathbf{B}\|}{E^2 + c^2 B^2}$$
-reaches the **parallel frame $S^*$** where $\mathbf{E}^* \times \mathbf{B}^* = \mathbf{0}$ (reducing to $\mathbf{E}^* = \mathbf{0}$ if $I_2 = 0, I_1 > 0$, or $\mathbf{B}^* = \mathbf{0}$ if $I_2 = 0, I_1 < 0$).
+For any non-null field, boosting along $\mathbf{E}\times\mathbf{B}$ with speed $\beta^{\star} \in [0, 1)$ satisfying
+$$\frac{\beta^{\star}}{1 + (\beta^{\star})^2} = \frac{\|\mathbf{E}\times c\mathbf{B}\|}{E^2 + c^2 B^2}$$
+reaches the **parallel frame $S^{\star}$** where $\mathbf{E}^{\star} \times \mathbf{B}^{\star} = \mathbf{0}$ (reducing to $\mathbf{E}^{\star} = \mathbf{0}$ if $I_2 = 0, I_1 > 0$, or $\mathbf{B}^{\star} = \mathbf{0}$ if $I_2 = 0, I_1 < 0$).
 
 ---
 
@@ -99,26 +99,26 @@ In lab frame $S$, a charge moves in a **pure magnetic field** $\mathbf{E}_S = (0
 
 ---
 
-### Problem 2: General Non-Orthogonal Fields ($\mathbf{E}\cdot\mathbf{B} \neq 0$) — Boosting to the Parallel Frame ($\mathbf{E}^* \parallel \mathbf{B}^*$)
+### Problem 2: General Non-Orthogonal Fields ($\mathbf{E}\cdot\mathbf{B} \neq 0$) — Boosting to the Parallel Frame ($\mathbf{E}^{\star} \parallel \mathbf{B}^{\star}$)
 
 Consider a general uniform EM field where $\mathbf{E}$ and $\mathbf{B}$ are neither perpendicular nor parallel:
 $$\mathbf{E}_S = (0.0, 0.4, 0.3), \qquad \mathbf{B}_S = (0.0, 0.0, 1.0), \qquad \mathbf{r}_0 = (0, 0, 0), \qquad \mathbf{v}_0 = (0.0, 0.3, 0.0), \qquad t_{\max} = 14.0.$$
-Because $I_2 = c\,\mathbf{E}\cdot\mathbf{B} = 0.30 \neq 0$, **no** observer can eliminate either $\mathbf{E}'$ or $\mathbf{B}'$ — the simplest possible frame is the **parallel frame $S^*$** where $\mathbf{E}^* \parallel \mathbf{B}^*$.
+Because $I_2 = c\,\mathbf{E}\cdot\mathbf{B} = 0.30 \neq 0$, **no** observer can eliminate either $\mathbf{E}'$ or $\mathbf{B}'$ — the simplest possible frame is the **parallel frame $S^{\star}$** where $\mathbf{E}^{\star} \parallel \mathbf{B}^{\star}$.
 
 **Step-by-step instructions:**
 1. **Symbolic verification (`SymPy`):**
-   * Define positive symbol `beta` and solve the quadratic $\frac{\beta}{1 + \beta^2} = \kappa$ where $\kappa = \frac{\|\mathbf{E}_S \times \mathbf{B}_S\|}{E_S^2 + B_S^2} = \frac{0.4}{0.4^2 + 0.3^2 + 1.0^2} = \frac{0.4}{1.25} = 0.32$ for the physical root $0 < \beta^* < 1$.
+   * Define positive symbol `beta` and solve the quadratic $\frac{\beta}{1 + \beta^2} = \kappa$ where $\kappa = \frac{\|\mathbf{E}_S \times \mathbf{B}_S\|}{E_S^2 + B_S^2} = \frac{0.4}{0.4^2 + 0.3^2 + 1.0^2} = \frac{0.4}{1.25} = 0.32$ for the physical root $0 < \beta^{\star} < 1$.
    * Check that your `SymPy` root matches `parallel_frame_boost(E_S, B_S)` from `field_tensor_and_lorentz_boost.py`.
 2. **Numerical verification (`SciPy`):**
    * Import `boost_em_fields`, `field_invariants`, `parallel_frame_boost` from `field_tensor_and_lorentz_boost.py` and `compare_in_observer_frame` from `relativistic_em_scipy.py`.
-   * Compute `beta_star = parallel_frame_boost(E_S, B_S)`, `E_star, B_star = boost_em_fields(E_S, B_S, beta_star)`, and print $\|\mathbf{E}^* \times \mathbf{B}^*\|$ along with $(I_1, I_2)$ in $S$ and $S^*$.
-   * Call `cmp = compare_in_observer_frame(r0, v0, E_S, B_S, beta_star, t_max=14.0, n_eval=1200)` and print `cmp["max_pos_diff"]`, `cmp["max_tau_diff"]`, and final Lorentz factors $\gamma_S, \gamma_{S^*}$.
-3. **Projecting onto the aligned field axis $\hat{\mathbf{e}}_\parallel = \mathbf{B}^* / \|\mathbf{B}^*\|$:**
-   * Define orthonormal axes in $S^*$: $\hat{\mathbf{e}}_\parallel = \mathbf{B}^* / \|\mathbf{B}^*\|$, $\hat{\mathbf{e}}_1 = (1, 0, 0)$ (orthogonal to $\hat{\mathbf{e}}_\parallel$ here since $B^*_x = 0$), and $\hat{\mathbf{e}}_2 = \hat{\mathbf{e}}_\parallel \times \hat{\mathbf{e}}_1$.
-   * Project the $S^*$ trajectory into parallel displacement $s_\parallel = \mathbf{r}^* \cdot \hat{\mathbf{e}}_\parallel$ and transverse coordinates $(u_1, u_2) = (\mathbf{r}^* \cdot \hat{\mathbf{e}}_1,\; \mathbf{r}^* \cdot \hat{\mathbf{e}}_2)$.
+   * Compute `beta_star = parallel_frame_boost(E_S, B_S)`, `E_star, B_star = boost_em_fields(E_S, B_S, beta_star)`, and print $\|\mathbf{E}^{\star} \times \mathbf{B}^{\star}\|$ along with $(I_1, I_2)$ in $S$ and $S^{\star}$.
+   * Call `cmp = compare_in_observer_frame(r0, v0, E_S, B_S, beta_star, t_max=14.0, n_eval=1200)` and print `cmp["max_pos_diff"]`, `cmp["max_tau_diff"]`, and final Lorentz factors $\gamma_S, \gamma_{S^{\star}}$.
+3. **Projecting onto the aligned field axis $\hat{\mathbf{e}}_\parallel = \mathbf{B}^{\star} / \|\mathbf{B}^{\star}\|$:**
+   * Define orthonormal axes in $S^{\star}$: $\hat{\mathbf{e}}_\parallel = \mathbf{B}^{\star} / \|\mathbf{B}^{\star}\|$, $\hat{\mathbf{e}}_1 = (1, 0, 0)$ (orthogonal to $\hat{\mathbf{e}}_\parallel$ here since $B^{\star}_x = 0$), and $\hat{\mathbf{e}}_2 = \hat{\mathbf{e}}_\parallel \times \hat{\mathbf{e}}_1$.
+   * Project the $S^{\star}$ trajectory into parallel displacement $s_\parallel = \mathbf{r}^{\star} \cdot \hat{\mathbf{e}}_\parallel$ and transverse coordinates $(u_1, u_2) = (\mathbf{r}^{\star} \cdot \hat{\mathbf{e}}_1,\; \mathbf{r}^{\star} \cdot \hat{\mathbf{e}}_2)$.
 4. **Visualization (`Matplotlib`):** Create a 2-panel figure (`problem2_parallel_field_frame.png`):
-   * **Left panel:** Trajectory in lab frame $S$ (`x` vs `y`, drifting & accelerating across both axes) contrasted with the clean transverse circular projection $(u_1, u_2)$ in the parallel frame $S^*$ (overlaying boosted $S$ vs. direct $S^*$ solve!).
-   * **Right panel:** Parallel coordinate $s_\parallel(\tau)$ and Lorentz factor $\gamma^*(\tau)$ vs. proper time $\tau$, demonstrating pure hyperbolic relativistic acceleration along $\mathbf{E}^* \parallel \mathbf{B}^*$ decoupled from circular gyration in $(u_1, u_2)$!
+   * **Left panel:** Trajectory in lab frame $S$ (`x` vs `y`, drifting & accelerating across both axes) contrasted with the clean transverse circular projection $(u_1, u_2)$ in the parallel frame $S^{\star}$ (overlaying boosted $S$ vs. direct $S^{\star}$ solve!).
+   * **Right panel:** Parallel coordinate $s_\parallel(\tau)$ and Lorentz factor $\gamma^{\star}(\tau)$ vs. proper time $\tau$, demonstrating pure hyperbolic relativistic acceleration along $\mathbf{E}^{\star} \parallel \mathbf{B}^{\star}$ decoupled from circular gyration in $(u_1, u_2)$!
 5. **Sanity check:**
-   * $\boldsymbol{\beta}^* = (0.361914, 0, 0)$, $\|\mathbf{E}^*\| = 0.324398$, $\|\mathbf{B}^*\| = 0.924789$, $\|\mathbf{E}^* \times \mathbf{B}^*\| < 10^{-15}$.
-   * Invariants preserved: $I_1 = 0.750000$, $I_2 = 0.300000$; covariance `max_pos_diff < 1e-9`; $t_{\text{end}, S^*} = 12.945$ while invariant $\tau_{\text{end}} = 6.1733$.
+   * $\boldsymbol{\beta}^{\star} = (0.361914, 0, 0)$, $\|\mathbf{E}^{\star}\| = 0.324398$, $\|\mathbf{B}^{\star}\| = 0.924789$, $\|\mathbf{E}^{\star} \times \mathbf{B}^{\star}\| < 10^{-15}$.
+   * Invariants preserved: $I_1 = 0.750000$, $I_2 = 0.300000$; covariance `max_pos_diff < 1e-9`; $t_{\text{end}, S^{\star}} = 12.945$ while invariant $\tau_{\text{end}} = 6.1733$.

@@ -52,7 +52,7 @@ Cząstka o masie $m$ zsuwa się bez tarcia po nieruchomej sferze o promieniu $R$
 $$L(r, \theta, \dot{r}, \dot{\theta}) = \frac{1}{2}m\left(\dot{r}^2 + r^2\dot{\theta}^2\right) - mgr\cos\theta, \qquad \frac{d}{dt}\frac{\partial L}{\partial \dot{q}_i} - \frac{\partial L}{\partial q_i} = \lambda \frac{\partial f}{\partial q_i}.$$
 Po podstawieniu $r = R, \dot{r} = \ddot{r} = 0$ otrzymujemy równanie ruchu kątowego oraz siłę reakcji normalnej podłoża $N = \lambda$:
 $$\ddot{\theta} = \frac{g}{R}\sin\theta, \qquad N(\theta, \dot{\theta}) = \lambda = mg\cos\theta - mR\dot{\theta}^2.$$
-Ponieważ sfera nie może przyciągać cząstki do wewnątrz ($N \ge 0$), oderwanie następuje dokładnie w chwili $N(\theta(t^*), \dot{\theta}(t^*)) = 0$, wykrywanej automatycznie przez `solve_ivp(..., events=detachment_event)`.
+Ponieważ sfera nie może przyciągać cząstki do wewnątrz ($N \ge 0$), oderwanie następuje dokładnie w chwili $N(\theta(t^{\star}), \dot{\theta}(t^{\star})) = 0$, wykrywanej automatycznie przez `solve_ivp(..., events=detachment_event)`.
 
 ### B. Pierścień 2D $N$ sprzężonych oscylatorów (`particles.py` oraz `particles_solver.c`)
 Dla $N$ punktów materialnych o masach $m_i$ połączonych w zamknięty pierścień sprężynami o stałych $k_i$ i długościach spoczynkowych $l_{0,i}$ (z radialną sprężyną stabilizującą $k_{\text{rad}}$ wokół promienia $R_0$):
@@ -76,7 +76,7 @@ Załóż, że cząstce na szczycie sfery ($\theta(0) = 0$) nadano początkową p
      * `H_expr = sp.Rational(1, 2)*m*R**2*theta_dot**2 + m*g*R*sp.cos(theta)`
      * `N_expr = m*g*sp.cos(theta) - m*R*theta_dot**2`
    * Wyznacz `theta_dot**2` z równania zachowania energii `sp.Eq(sp.Rational(1, 2)*m*v0**2 + m*g*R, H_expr)`, podstaw do warunku oderwania `sp.Eq(N_expr, 0)` i rozwiąż względem `sp.cos(theta)`, dowodząc:
-     $$\cos\theta^*(v_0) = \frac{2}{3} + \frac{v_0^2}{3gR}.$$
+     $$\cos\theta^{\star}(v_0) = \frac{2}{3} + \frac{v_0^2}{3gR}.$$
    * Podstaw wartości liczbowe $m = 1, g = 9.81, R = 1$ i utwórz zwektoryzowane funkcje NumPy `H_fn` oraz `N_fn` przez `sp.lambdify((theta, theta_dot), ..., "numpy")`.
 2. **Trajektorie numeryczne (`SciPy` `solve_ivp` z Laboratorium `002`):**
    * Zaimportuj `simulate_particle_on_sphere` z pliku `constrained_particle.py`.
@@ -88,7 +88,7 @@ Załóż, że cząstce na szczycie sfery ($\theta(0) = 0$) nadano początkową p
    * Sporządź dwupanelowy wykres (`problem1_sphere_phase_space.png`):
      * **Panel lewy (Portret fazowy $(\theta, \dot{\theta})$):** Wyznacz wartości `H_fn` i `N_fn` na siatce `np.meshgrid` w **radianach** (`TH, DTH = np.meshgrid(np.linspace(0.0, np.pi/2, 200), np.linspace(0.0, 4.0, 200))`) i rysuj względem `np.degrees(TH)`. Narysuj przerywane izolinie stałej energii $H(\theta, \dot{\theta}) = E(v_0)$ dla czterech wartości $\eta$, czerwoną krzywą graniczną $N(\theta, \dot{\theta}) = 0$ (z wycieniowanym obszarem niedostępnym $N < 0$) oraz nałóż krzywe `(np.degrees(res["th_c"]), dth_c)`, sprawdzając, że każda trajektoria z `solve_ivp` zatrzymuje się dokładnie na krzywej $N = 0$.
      * **Panel prawy (Przestrzeń rzeczywista $(x/R, y/R)$):** Narysuj obrys sfery oraz nałóż wszystkie cztery trajektorie zsuwania (`res["x_c"], res["y_c"]`) przechodzące płynnie w paraboliczny lot swobodny (`res["x_free"], res["y_free"]`) aż do podłoża $y = -R$.
-4. **Kontrola poprawności wyników:** Oczekiwane punkty kontrolne $(\eta \to \theta^*,\; x_{\text{hit}}/R)$: `0.0` $\to$ `48.19 deg, 1.462`; `0.4` $\to$ `43.95 deg, 1.523`; `0.7` $\to$ `33.90 deg, 1.670`; `0.9` $\to$ `20.50 deg, 1.853` (większe pchnięcie powoduje *wcześniejsze* oderwanie, ale *większy* zasięg lotu).
+4. **Kontrola poprawności wyników:** Oczekiwane punkty kontrolne $(\eta \to \theta^{\star},\; x_{\text{hit}}/R)$: `0.0` $\to$ `48.19 deg, 1.462`; `0.4` $\to$ `43.95 deg, 1.523`; `0.7` $\to$ `33.90 deg, 1.670`; `0.9` $\to$ `20.50 deg, 1.853` (większe pchnięcie powoduje *wcześniejsze* oderwanie, ale *większy* zasięg lotu).
 
 ---
 
