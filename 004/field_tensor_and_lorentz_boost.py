@@ -105,7 +105,7 @@ def parallel_frame_boost(E_vec, B_vec, c: float = 1.0) -> np.ndarray:
     kappa = S_norm / denom
     if kappa >= 0.5 - 1e-14:
         raise ValueError("Null electromagnetic field (E = cB and E perp B): no rest/parallel frame exists.")
-    beta_mag = (1.0 - np.sqrt(1.0 - 4.0 * kappa * kappa)) / (2.0 * kappa)
+    beta_mag = 2.0 * kappa / (1.0 + np.sqrt(1.0 - 4.0 * kappa * kappa))
     return beta_mag * (S / S_norm)
 
 

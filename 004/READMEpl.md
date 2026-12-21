@@ -114,7 +114,7 @@ Ponieważ $I_2 = c\,\mathbf{E}\cdot\mathbf{B} = 0.30 \neq 0$, **żaden** obserwa
    * Wyznacz `beta_star = parallel_frame_boost(E_S, B_S)`, `E_star, B_star = boost_em_fields(E_S, B_S, beta_star)` i wypisz $\|\mathbf{E}^* \times \mathbf{B}^*\|$ oraz wartości $(I_1, I_2)$ w $S$ i $S^*$.
    * Wywołaj `cmp = compare_in_observer_frame(r0, v0, E_S, B_S, beta_star, t_max=14.0, n_eval=1200)` i wypisz `cmp["max_pos_diff"]`, `cmp["max_tau_diff"]` oraz końcowe czynniki Lorentza $\gamma_S, \gamma_{S^*}$.
 3. **Rzutowanie na oś wspólnego kierunku pól $\hat{\mathbf{e}}_\parallel = \mathbf{B}^* / \|\mathbf{B}^*\|$:**
-   * Zdefiniuj bazę ortonormalną w $S^*$: $\hat{\mathbf{e}}_\parallel = \mathbf{B}^* / \|\mathbf{B}^*\|$, $\hat{\mathbf{e}}_1 = (1, 0, 0)$ oraz $\hat{\mathbf{e}}_2 = \hat{\mathbf{e}}_\parallel \times \hat{\mathbf{e}}_1$.
+   * Zdefiniuj bazę ortonormalną w $S^*$: $\hat{\mathbf{e}}_\parallel = \mathbf{B}^* / \|\mathbf{B}^*\|$, $\hat{\mathbf{e}}_1 = (1, 0, 0)$ (tutaj prostopadły do $\hat{\mathbf{e}}_\parallel$, gdyż $B^*_x = 0$) oraz $\hat{\mathbf{e}}_2 = \hat{\mathbf{e}}_\parallel \times \hat{\mathbf{e}}_1$.
    * Wyznacz współrzędną podłużną $s_\parallel = \mathbf{r}^* \cdot \hat{\mathbf{e}}_\parallel$ oraz poprzeczne $(u_1, u_2) = (\mathbf{r}^* \cdot \hat{\mathbf{e}}_1,\; \mathbf{r}^* \cdot \hat{\mathbf{e}}_2)$.
 4. **Wizualizacja (`Matplotlib`):** Sporządź wykres dwupanelowy (`problem2_parallel_field_frame.png`):
    * **Panel lewy:** Złożona trajektoria w układzie $S$ (`x` vs `y`) zestawiona z czystym kołowym rzutem poprzecznym $(u_1, u_2)$ w układzie $S^*$ (nakładając trajektorię przetransformowaną z $S$ i obliczoną bezpośrednio w $S^*$!).

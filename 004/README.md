@@ -87,7 +87,7 @@ In lab frame $S$, a charge moves in a **pure magnetic field** $\mathbf{E}_S = (0
    * Trajectory covariance error `cmp["max_pos_diff"]` (*solve in $S$ then boost* vs. *boost fields & ICs then solve in $S'$*),
    * Proper-time invariance error `cmp["max_tau_diff"]`, plus final times `t_end_S`, `t_end_Sp`, and `tau_end`.
 4. **Visualization (`Matplotlib`):** Create a 2x2 figure (`problem1_observer_equivalence.png`):
-   * **Top-left:** Lab frame $S$ helix projected onto $(x, y)$ (clean circle) and $(x, z)$ (or 3D inset/legend noting pure $\mathbf{B}$).
+   * **Top-left:** Lab frame $S$ helix projected onto $(x, y)$ (clean pure-magnetic circle).
    * **Top-right & bottom-left:** Observer trajectories $(x', y')$ for the **transverse** and **oblique 3D** boosts, overlaying `cmp["r_p_boost"]` (solid) and `cmp["sol_Sp"]["r"]` (dashed) to show visual & numerical coincidence.
    * **Bottom-right:** Coordinate time $t(\tau)$ (lab $S$) and $t'(\tau)$ (all 3 observers) plotted against invariant proper time $\tau$, demonstrating that all four observers agree on $\tau_{\text{end}}$ while disagreeing on coordinate elapsed time!
 5. **Sanity check:**
@@ -114,7 +114,7 @@ Because $I_2 = c\,\mathbf{E}\cdot\mathbf{B} = 0.30 \neq 0$, **no** observer can 
    * Compute `beta_star = parallel_frame_boost(E_S, B_S)`, `E_star, B_star = boost_em_fields(E_S, B_S, beta_star)`, and print $\|\mathbf{E}^* \times \mathbf{B}^*\|$ along with $(I_1, I_2)$ in $S$ and $S^*$.
    * Call `cmp = compare_in_observer_frame(r0, v0, E_S, B_S, beta_star, t_max=14.0, n_eval=1200)` and print `cmp["max_pos_diff"]`, `cmp["max_tau_diff"]`, and final Lorentz factors $\gamma_S, \gamma_{S^*}$.
 3. **Projecting onto the aligned field axis $\hat{\mathbf{e}}_\parallel = \mathbf{B}^* / \|\mathbf{B}^*\|$:**
-   * Define orthonormal axes in $S^*$: $\hat{\mathbf{e}}_\parallel = \mathbf{B}^* / \|\mathbf{B}^*\|$, $\hat{\mathbf{e}}_1 = (1, 0, 0)$, and $\hat{\mathbf{e}}_2 = \hat{\mathbf{e}}_\parallel \times \hat{\mathbf{e}}_1$.
+   * Define orthonormal axes in $S^*$: $\hat{\mathbf{e}}_\parallel = \mathbf{B}^* / \|\mathbf{B}^*\|$, $\hat{\mathbf{e}}_1 = (1, 0, 0)$ (orthogonal to $\hat{\mathbf{e}}_\parallel$ here since $B^*_x = 0$), and $\hat{\mathbf{e}}_2 = \hat{\mathbf{e}}_\parallel \times \hat{\mathbf{e}}_1$.
    * Project the $S^*$ trajectory into parallel displacement $s_\parallel = \mathbf{r}^* \cdot \hat{\mathbf{e}}_\parallel$ and transverse coordinates $(u_1, u_2) = (\mathbf{r}^* \cdot \hat{\mathbf{e}}_1,\; \mathbf{r}^* \cdot \hat{\mathbf{e}}_2)$.
 4. **Visualization (`Matplotlib`):** Create a 2-panel figure (`problem2_parallel_field_frame.png`):
    * **Left panel:** Trajectory in lab frame $S$ (`x` vs `y`, drifting & accelerating across both axes) contrasted with the clean transverse circular projection $(u_1, u_2)$ in the parallel frame $S^*$ (overlaying boosted $S$ vs. direct $S^*$ solve!).

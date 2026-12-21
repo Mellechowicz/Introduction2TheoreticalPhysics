@@ -102,7 +102,7 @@ Zasymuluj cząstkę startującą ze spoczynku ($\mathbf{r}_0 = \mathbf{0}, \math
 6. **Wizualizacja (`Matplotlib`) i kontrola poprawności:** Sporządź dwupanelowy wykres (`problem1_multi_observer_sweep.png`):
    * **Panel lewy:** Trajektorie $(x', y')$ dla 5 wybranych obserwatorów $\beta_x \in \{-0.4, 0.0, 0.4, 0.6, 0.8\}$, pokazujące jak cykloidy dryfujące w tył przechodzą w idealny okrąg przy $\beta_x = 0.4$, a następnie w cykloidy dryfujące w przód dla $\beta_x > 0.4$.
    * **Panel prawy:** Okres współrzędnościowy $T'(\beta_x)$ (punkty na tle krzywej analitycznej) oraz $\gamma'_{\max}(\beta_x)$ (druga oś Y lub inset) w funkcji $\beta_x$, uwypuklając globalne minimum w $\beta_x = 0.4$.
-   * **Kontrola poprawności wyników:** Dla wszystkich 9 obserwatorów błąd kowariantności `< 1e-11`, a błąd powłoki masy `< 1e-13`; w $\beta_x = 0.4$ osiągasz minimum $T'_{\min} = 7.4800$ i $\gamma'_{\max} = 1.0911$, rosnące do $T' = 12.6501$ ($\gamma'_{\max} = 2.440$) przy $\beta_x = -0.6$ oraz $T' = 9.2495$ ($\gamma'_{\max} = 1.667$) przy $\beta_x = +0.8$.
+   * **Kontrola poprawności wyników:** Dla wszystkich 9 obserwatorów błąd kowariantności `< 1e-11`, a błąd powłoki masy `< 1e-12`; w $\beta_x = 0.4$ osiągasz minimum $T'_{\min} = 7.4800$ i $\gamma'_{\max} = 1.0911$, rosnące do $T' = 12.6501$ ($\gamma'_{\max} = 2.440$) przy $\beta_x = -0.6$ oraz $T' = 9.2495$ ($\gamma'_{\max} = 1.667$) przy $\beta_x = +0.8$.
 
 ---
 
