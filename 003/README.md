@@ -52,7 +52,7 @@ A particle of mass $m$ slides without friction on a fixed sphere of radius $R$ i
 $$L(r, \theta, \dot{r}, \dot{\theta}) = \frac{1}{2}m\left(\dot{r}^2 + r^2\dot{\theta}^2\right) - mgr\cos\theta, \qquad \frac{d}{dt}\frac{\partial L}{\partial \dot{q}_i} - \frac{\partial L}{\partial q_i} = \lambda \frac{\partial f}{\partial q_i}.$$
 Evaluating on the sphere ($r = R, \dot{r} = \ddot{r} = 0$) yields both the angular equation of motion and the normal reaction force $N = \lambda$:
 $$\ddot{\theta} = \frac{g}{R}\sin\theta, \qquad N(\theta, \dot{\theta}) = \lambda = mg\cos\theta - mR\dot{\theta}^2.$$
-Because the sphere surface only pushes outward ($N \ge 0$), the particle leaves the sphere at the root $N(\theta(t^*), \dot{\theta}(t^*)) = 0$, detected automatically in [`constrained_particle.py`](./constrained_particle.py) via `solve_ivp(..., events=detachment_event)`.
+Because the sphere surface only pushes outward ($N \ge 0$), the particle leaves the sphere at the root $N(\theta(t^{\star}), \dot{\theta}(t^{\star})) = 0$, detected automatically in [`constrained_particle.py`](./constrained_particle.py) via `solve_ivp(..., events=detachment_event)`.
 
 ### B. 2D Ring of $N$ Coupled Oscillators (`particles.py` & `particles_solver.c`)
 Consider $N$ point masses $m_i$ at 2D positions $\mathbf{r}_i = (x_i, y_i)$ connected around a closed ring by springs of stiffness $k_i$ and rest length $l_{0,i}$ (plus radial confinement $k_{\text{rad}}$ at radius $R_0$):
@@ -76,7 +76,7 @@ Suppose the particle at the top of the sphere ($\theta(0) = 0$) is given an init
      * `H_expr = sp.Rational(1, 2)*m*R**2*theta_dot**2 + m*g*R*sp.cos(theta)`
      * `N_expr = m*g*sp.cos(theta) - m*R*theta_dot**2`
    * Solve `sp.Eq(sp.Rational(1, 2)*m*v0**2 + m*g*R, H_expr)` for `theta_dot**2`, substitute into `sp.Eq(N_expr, 0)`, and solve for `sp.cos(theta)` to prove:
-     $$\cos\theta^*(v_0) = \frac{2}{3} + \frac{v_0^2}{3gR}.$$
+     $$\cos\theta^{\star}(v_0) = \frac{2}{3} + \frac{v_0^2}{3gR}.$$
    * Substitute $m = 1, g = 9.81, R = 1$ and create vectorized NumPy callables `H_fn` and `N_fn` via `sp.lambdify((theta, theta_dot), ..., "numpy")`.
 2. **Numerical trajectories (`SciPy` `solve_ivp` from Class `002`):**
    * Import `simulate_particle_on_sphere` from `constrained_particle.py`.
@@ -88,7 +88,7 @@ Suppose the particle at the top of the sphere ($\theta(0) = 0$) is given an init
    * Build a 2-panel figure (`problem1_sphere_phase_space.png`):
      * **Left panel (Phase portrait $(\theta, \dot{\theta})$):** Evaluate `H_fn` and `N_fn` on a 2D `np.meshgrid` in **radians** (`TH, DTH = np.meshgrid(np.linspace(0.0, np.pi/2, 200), np.linspace(0.0, 4.0, 200))`) and plot against `np.degrees(TH)`. Draw dashed constant-energy contours $H(\theta, \dot{\theta}) = E(v_0)$ for the four $\eta$ values, the red detachment boundary $N(\theta, \dot{\theta}) = 0$ (shading the forbidden region $N < 0$), and overlay `(np.degrees(res["th_c"]), dth_c)` showing that each `solve_ivp` trajectory stops exactly on $N = 0$.
      * **Right panel (Real space $(x/R, y/R)$):** Draw the sphere arc and overlay all four constrained slides (`res["x_c"], res["y_c"]`) transitioning smoothly into parabolic free flight (`res["x_free"], res["y_free"]`) down to the floor $y = -R$.
-4. **Sanity check:** Expected checkpoints $(\eta \to \theta^*,\; x_{\text{hit}}/R)$: `0.0` $\to$ `48.19 deg, 1.462`; `0.4` $\to$ `43.95 deg, 1.523`; `0.7` $\to$ `33.90 deg, 1.670`; `0.9` $\to$ `20.50 deg, 1.853` (faster initial push causes *earlier* detachment yet *longer* landing range).
+4. **Sanity check:** Expected checkpoints $(\eta \to \theta^{\star},\; x_{\text{hit}}/R)$: `0.0` $\to$ `48.19 deg, 1.462`; `0.4` $\to$ `43.95 deg, 1.523`; `0.7` $\to$ `33.90 deg, 1.670`; `0.9` $\to$ `20.50 deg, 1.853` (faster initial push causes *earlier* detachment yet *longer* landing range).
 
 ---
 
