@@ -53,6 +53,8 @@ Instead of starting directly with low-level C memory management and manual point
 | **001** | [`001/`](./001/README.md) | **Symbolic Theoretical Physics & Phase-Space Visualization (`SymPy` + `Matplotlib`)** | Lectures 001–003 (Euler–Lagrange eqs., simple pendulum, bead on a rotating hoop, Legendre transform, phase portraits) | Analytical/symbolic derivation of EOMs, effective potentials, bifurcation analysis, and phase portraits |
 | **002** | [`002/`](./002/README.md) | **Numerical Integration (`SciPy`) & Accelerating Calculations with Compiled C Libraries (`gcc` + `ctypes`)** | Lectures 001, 003, 004 (Double pendulum, Hamilton's eqs., Liouville's theorem, chaos & Poincaré sections) | Bridging `SymPy` (`ccode` / `LagrangesMethod`) with `scipy.integrate.solve_ivp` and compiled C shared libraries (`libsolver.so`); 2 focused student problems |
 | **003** | [`003/`](./003/README.md) | **Physical Problems I: Constrained Single-Particle Motion & Many Interacting Particles** | Lectures 002–004 (Lagrange multipliers, particle sliding off a sphere, Swinging Atwood Machine, coupled systems) | *(1)* Solving EOM of a single particle with imposed spatial constraints; *(3)* Solving EOMs of many interacting particles ($N$ coupled 2D oscillators); 2 focused student problems |
+| **004** | [`004/`](./004/README.md) | **Physical Problems II: Relativistic Particle in EM Fields I — Field Tensor, 3D Lorentz Boosts & Observer Equivalence** | Lectures 006 & 009 (Relativistic action, field tensor $F^{\mu\nu}$, invariants $c^2 B^2 - E^2$ & $c\,\mathbf{E}\cdot\mathbf{B}$, arbitrary 3D boosts, parallel frame $\mathbf{E}^*\parallel\mathbf{B}^*$) | *(2)* Charged particle in general uniform $\mathbf{E}, \mathbf{B}$ (`SymPy` + `SciPy`), trajectory covariance across 3D observers & parallel-field boost; 2 focused student problems |
+| **005** | [`005/`](./005/README.md) | **Physical Problems III: Relativistic Particle in EM Fields II — Compiled C Covariant Proper-Time & Boris Pushers** | Lectures 003, 006 & 009 (Covariant $m\,du^\mu/d\tau = q\,F^\mu{}_\alpha u^\alpha$, mass-shell $u_\mu u^\mu = c^2$, volume-preserving Boris pusher, high-$\gamma$ dilation) | *(2)* Compiled C proper-time & Boris pushers (`liblorentz_pusher.so`, 50x–500x speedup), 9-observer boost sweep on shared $\tau$ grid & ultra-relativistic regimes; 2 focused student problems |
 
 ---
 
@@ -76,6 +78,18 @@ Instead of starting directly with low-level C memory management and manual point
 * **Physics Examples & 2 Student Problems:**
   1. *Particle Sliding off a Sphere & Swinging Atwood Machine* (Lectures 002–004): Lagrange multiplier normal reaction $\lambda(\theta, \dot{\theta}) = mg\cos\theta - mR\dot{\theta}^2$ with `solve_ivp` terminal event detection, plus **Problem 1** combining `SymPy`/`lambdify` energy & $N = 0$ phase-space contours with `solve_ivp` detachment trajectories across four initial push speeds $v_0$.
   2. *2D Ring of $N$ Coupled Oscillators (`SymPy`/`SciPy` vs. Compiled C)*: `particles_solver.c` exposed through the plain-`NumPy` wrapper `simulate_ring_c(...)`, plus **Problem 2** cross-checking a `SymPy`/`lambdify` `solve_ivp` prototype against C Velocity Verlet (`100x–600x` faster) and verifying $\mathcal{O}(\Delta t^2)$ energy-error scaling for $N = 8$ coupled particles.
+
+### Meeting 4: [`004/README.md`](./004/README.md) — Relativistic Particle in EM Fields I (`SymPy` + `SciPy`, 2 Explicit Problems)
+* **Goals:** Master covariant field-tensor transformations $F^{\prime\mu\nu} = B^\mu{}_\alpha F^{\alpha\beta} (B^T)_\beta{}^\nu$ for arbitrary 3D Lorentz boosts $\boldsymbol{\beta}$ (**Lectures 006 & 009**) and verify relativistic trajectory equivalence across inertial observers in `SciPy`.
+* **Physics Examples & 2 Student Problems:**
+  1. *3D Field Tensor, Invariants & Parallel Frame in `SymPy`*: Symbolic proof of $B^T\eta B = \eta$, invariance of $I_1 = c^2 B^2 - E^2$ and $I_2 = c\,\mathbf{E}\cdot\mathbf{B}$, the parallel-field boost condition, and covariant force $m\,du^\mu/d\tau = q\,F^\mu{}_\alpha u^\alpha$.
+  2. *Observer Equivalence in `SciPy`*: **Problem 1** tests trajectory covariance and proper-time invariance of a pure-$\mathbf{B}$ helix across transverse, parallel, and oblique 3D boosts; **Problem 2** transforms general non-orthogonal fields ($\mathbf{E}\cdot\mathbf{B}\neq 0$) into the parallel frame $\mathbf{E}^* \parallel \mathbf{B}^*$.
+
+### Meeting 5: [`005/README.md`](./005/README.md) — Relativistic Particle in EM Fields II (`gcc` + `ctypes`, 2 Explicit Problems)
+* **Goals:** Compile a high-speed C library (`solver/lorentz_pusher.c` $\to$ `liblorentz_pusher.so`, **50x–500x faster** than `SciPy`) combining a manifestly covariant **proper-time $\tau$ RK4 pusher** (shared $\tau$ grid across all observers) with the volume-preserving **Relativistic Boris Pusher**.
+* **Physics Examples & 2 Student Problems:**
+  1. *Shared-$\tau$ Covariant Pusher & Boris Benchmark*: Point-by-point 4-vector covariance $\|\Lambda x_S(\tau) - x_{S'}(\tau)\| \sim 10^{-12}$, mass-shell check $u_\mu u^\mu = c^2$, and `SciPy` vs. C Boris speedup.
+  2. *2 Student Problems*: **Problem 1** sweeps 9 relativistic observers ($\beta_x \in [-0.6, 0.8]$) on a shared proper-time grid, mapping cycloid-to-circle collapse and coordinate period time dilation; **Problem 2** compares ultra-relativistic ($\gamma_0 = 10$) Boris vs. RK4 confinement and $E > cB$ hyperbolic runaway $t(\tau)$ dilation across two observers.
 
 ---
 
