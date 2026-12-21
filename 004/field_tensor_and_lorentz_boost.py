@@ -96,13 +96,18 @@ def parallel_frame_boost(E_vec, B_vec, c: float = 1.0) -> np.ndarray:
     Solves beta* / (1 + beta*^2) = |E x cB| / (E^2 + c^2 B^2).
     """
     E = np.asarray(E_vec, dtype=np.float64).reshape(3)
-    B = np.asarray(B_vec, dtype=np.float64).reshape(3)
-    S = np.cross(E, c * B)
-    S_norm = float(np.linalg.norm(S))
-    denom = float(np.dot(E, E) + c * c * np.dot(B, B))
-    if S_norm < 1e-14 or denom < 1e-14:
+    cB = float(c) * np.asarray(B_vec, dtype=np.float64).reshape(3)
+    scale = max(float(np.linalg.norm(E)), float(np.linalg.norm(cB)))
+    if scale == 0.0:
         return np.zeros(3, dtype=np.float64)
+    e_scaled = E / scale
+    b_scaled = cB / scale
+    S = np.cross(e_scaled, b_scaled)
+    S_norm = float(np.linalg.norm(S))
+    denom = float(np.dot(e_scaled, e_scaled) + np.dot(b_scaled, b_scaled))
     kappa = S_norm / denom
+    if kappa <= 1e-15:
+        return np.zeros(3, dtype=np.float64)
     if kappa >= 0.5 - 1e-14:
         raise ValueError("Null electromagnetic field (E = cB and E perp B): no rest/parallel frame exists.")
     beta_mag = 2.0 * kappa / (1.0 + np.sqrt(1.0 - 4.0 * kappa * kappa))
