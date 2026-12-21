@@ -69,6 +69,7 @@ void integrate_lorentz_rk4(
     double* traj_out,
     double* tau_out
 ) {
+    if (n_steps < 0) return;
     double y[7], y_tmp[7];
     double k1[7], k2[7], k3[7], k4[7];
 
@@ -126,6 +127,7 @@ void integrate_lorentz_boris(
     double* traj_out,
     double* tau_out
 ) {
+    if (n_steps < 0) return;
     double r[3] = {r0[0], r0[1], r0[2]};
     double p[3] = {p0[0], p0[1], p0[2]};
     const double mc2_sq = (m * c) * (m * c);
@@ -227,6 +229,7 @@ void integrate_covariant_tau_rk4(
     int n_steps,
     double* state8_out
 ) {
+    if (n_steps < 0) return;
     double y[8], y_tmp[8];
     double k1[8], k2[8], k3[8], k4[8];
     const double q_over_m = q / m;
@@ -262,6 +265,7 @@ void boost_worldline_4vec_c(
     double* state8_out,
     int n_points
 ) {
+    if (n_points <= 0) return;
     for (int idx = 0; idx < n_points; ++idx) {
         const double* xin = state8_in + idx * 8;
         const double* uin = xin + 4;
