@@ -70,6 +70,12 @@ def simulate_lorentz_c(
     Runs the compiled C coordinate-time pusher (`method="boris"` or `"rk4"`).
     Returns dict with keys: `t`, `r`, `v`, `p`, `gamma`, `tau`.
     """
+    if isinstance(n_steps, bool) or not isinstance(n_steps, (int, np.integer)) or n_steps < 0:
+        raise ValueError(f"n_steps must be a non-negative integer, got {n_steps!r}.")
+    n_steps = int(n_steps)
+    if method not in ("boris", "rk4"):
+        raise ValueError("method must be 'boris' or 'rk4'.")
+
     r0_arr = np.ascontiguousarray(r0, dtype=np.float64).reshape(3)
     v0_arr = np.ascontiguousarray(v0, dtype=np.float64).reshape(3)
     E_arr = np.ascontiguousarray(E_vec, dtype=np.float64).reshape(3)
@@ -86,10 +92,8 @@ def simulate_lorentz_c(
 
     if method == "boris":
         lib.integrate_lorentz_boris(r0_arr, p0_arr, q, m, c, E_arr, B_arr, dt, n_steps, traj, tau)
-    elif method == "rk4":
-        lib.integrate_lorentz_rk4(r0_arr, p0_arr, q, m, c, E_arr, B_arr, dt, n_steps, traj, tau)
     else:
-        raise ValueError("method must be 'boris' or 'rk4'.")
+        lib.integrate_lorentz_rk4(r0_arr, p0_arr, q, m, c, E_arr, B_arr, dt, n_steps, traj, tau)
 
     r = traj[:, 0:3]
     p = traj[:, 3:6]
@@ -117,6 +121,10 @@ def simulate_covariant_tau_c(
         dx^mu/dtau = u^mu,   du^mu/dtau = (q/m) F^mu_alpha u^alpha.
     Returns dict with keys: `tau`, `state8`, `x4`, `u4`, `t`, `r`, `v`, `gamma`, `u_norm_sq`.
     """
+    if isinstance(n_steps, bool) or not isinstance(n_steps, (int, np.integer)) or n_steps < 0:
+        raise ValueError(f"n_steps must be a non-negative integer, got {n_steps!r}.")
+    n_steps = int(n_steps)
+
     r0_arr = np.asarray(r0, dtype=np.float64).reshape(3)
     v0_arr = np.asarray(v0, dtype=np.float64).reshape(3)
     E_arr = np.ascontiguousarray(E_vec, dtype=np.float64).reshape(3)
@@ -157,8 +165,12 @@ def simulate_covariant_tau_c(
 
 def boost_4vec_trajectory_c(lib, state8: np.ndarray, beta_vec) -> np.ndarray:
     """Applies the 4x4 Lorentz boost B(beta) in C to an (M, 8) array of (x^mu, u^mu)."""
-    B_flat = np.ascontiguousarray(lorentz_boost_matrix(beta_vec).ravel(), dtype=np.float64)
     s_in = np.ascontiguousarray(state8, dtype=np.float64)
+    if s_in.ndim != 2 or s_in.shape[1] != 8:
+        raise ValueError(f"state8 must have shape (M, 8), got {s_in.shape}.")
+    B_flat = np.ascontiguousarray(lorentz_boost_matrix(beta_vec).ravel(), dtype=np.float64)
+    if len(s_in) == 0:
+        return np.empty((0, 8), dtype=np.float64)
     s_out = np.zeros_like(s_in)
     lib.boost_worldline_4vec_c(B_flat, s_in, s_out, len(s_in))
     return s_out
